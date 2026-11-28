@@ -10,7 +10,7 @@ begin
   select decrypted_secret into tok from vault.decrypted_secrets where name = 'routine_demo_token' limit 1;
   if tok is null then return new; end if;
   perform net.http_post(
-    url := 'https://api.anthropic.com/v1/claude_code/routines/trig_01FVaH6LhZM9mWPGntJKAn3p/fire',
+    url := 'https://api.anthropic.com/v1/claude_code/routines/trig_01NsGVVjFro51YYrpRYGTEei/fire',
     headers := jsonb_build_object('Authorization', 'Bearer ' || tok,
                                   'anthropic-beta', 'experimental-cc-routine-2026-04-01',
                                   'Content-Type', 'application/json'),
