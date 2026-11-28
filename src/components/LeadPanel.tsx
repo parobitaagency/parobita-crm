@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import Panel, { Prop, fromLocalInput, toLocalInput } from './Panel'
+import Panel, { Prop } from './Panel'
+import WhenPicker, { type When } from './WhenPicker'
+import { fmtWhen } from '../lib/when'
 import { STATUS, supabase, telHref, waLink, type Lead, type LeadStatus } from '../lib/supabase'
 import { useSession } from '../lib/session'
 
@@ -25,7 +27,8 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
   const { me, people, refreshBadges } = useSession()
   const [l, setL] = useState<Lead>(lead)
   const [outcome, setOutcome] = useState<Outcome | null>(initialOutcome ?? null)
-  const [when, setWhen] = useState('')
+  const [when, setWhen] = useState<When>({ iso: null, flex: false })
+  const [unknown, setUnknown] = useState(false)
   const [contact, setContact] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -44,15 +47,16 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
     const { error } = await supabase.from('calls').insert({ lead_id: l.id, user_id: me.id, outcome, note: note || null })
     if (error) { setErr(error.message); setBusy(false); return }
     if (outcome === 'toplanti') {
+      if (!when.iso) { setErr('Toplantı gününü seç.'); setBusy(false); return }
       const { error: e2 } = await supabase.from('meetings').insert({
         lead_id: l.id, created_by: me.id, attendees: [me.id],
-        scheduled_at: fromLocalInput(when), contact_name: contact.trim() || null, notes: note || null,
+        scheduled_at: when.iso, time_flex: when.flex, contact_unknown: unknown && !contact.trim(), contact_name: contact.trim() || null, notes: note || null,
       })
       if (e2) { setErr(e2.message); setBusy(false); return }
     }
     let cb = l.call_back_at
     if (outcome in DEF_DAYS) {
-      cb = fromLocalInput(when) ?? inDays(DEF_DAYS[outcome]!)
+      cb = when.iso ?? inDays(DEF_DAYS[outcome]!)
       await supabase.from('leads').update({ call_back_at: cb }).eq('id', l.id)
     }
     const next: Lead = { ...l, status: outcome as LeadStatus, call_back_at: cb }
@@ -84,7 +88,7 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
             </select>
           </Prop>
         )}
-        {l.call_back_at && <Prop k="Tekrar ara">{new Date(l.call_back_at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })}</Prop>}
+        {l.call_back_at && <Prop k="Tekrar ara">{fmtWhen(l.call_back_at)}</Prop>}
         <Prop k="Not">
           <textarea rows={2} defaultValue={l.notes ?? ''} onBlur={(e) => e.target.value !== (l.notes ?? '') && patch({ notes: e.target.value || null })} />
         </Prop>
@@ -105,15 +109,8 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
       {outcome && (outcome === 'toplanti' || outcome in DEF_DAYS) && (
         <div className="field">
           <label>{outcome === 'toplanti' ? 'Toplantı günü ve saati' : outcome === 'wp' ? 'Mesajdan sonra ne zaman tekrar arayalım?' : outcome === 'uzun_vade' ? 'Ne zaman tekrar deneyelim?' : 'Ne zaman tekrar aranacak?'}</label>
-          {QUICK[outcome] && (
-            <div className="chips" style={{ marginBottom: 6 }}>
-              {QUICK[outcome]!.map(([lbl, d]) => {
-                const v = toLocalInput(inDays(d))
-                return <button key={lbl} type="button" className={'chip' + (when === v ? ' on' : '')} onClick={() => setWhen(v)}>{lbl}</button>
-              })}
-            </div>
-          )}
-          <input className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+          <WhenPicker value={when} onChange={setWhen} allowFlex={outcome === 'toplanti'} defaultHour={outcome === 'toplanti' ? 14 : 10}
+            quick={QUICK[outcome]?.map(([lbl, d]) => [lbl, () => ({ iso: inDays(d), flex: false })])} />
         </div>
       )}
       {outcome === 'wp' && l.phone && me && (
@@ -124,11 +121,14 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
       {outcome === 'toplanti' && (
         <div className="field">
           <label>Yetkilinin adı</label>
-          <input className="input" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Örn. Büşra Hanım" />
+          <div className="row-input">
+            <input className="input" value={contact} onChange={(e) => { setContact(e.target.value); setUnknown(false) }} placeholder="Örn. Büşra Hanım" />
+            <button type="button" className={'chip' + (unknown ? ' on' : '')} onClick={() => { setUnknown(!unknown); setContact('') }}>Bilinmiyor</button>
+          </div>
         </div>
       )}
-      {outcome === 'toplanti' && (!when || !contact.trim()) && (
-        <div className="callout"><span className="ic">⚠️</span>Saat ya da isim girilmezse toplantı “eksik bilgi” olarak işaretlenir ve hatırlatılır.</div>
+      {outcome === 'toplanti' && !contact.trim() && !unknown && (
+        <div className="callout"><span className="ic">⚠️</span>İsim girilmezse toplantı “eksik bilgi” olarak hatırlatılır. Bilmiyorsan “Bilinmiyor”a bas.</div>
       )}
       {outcome && (
         <>

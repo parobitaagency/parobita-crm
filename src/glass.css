@@ -466,3 +466,72 @@ body::after {
 .outcomes.outcomes-3 { grid-template-columns: repeat(3, 1fr); }
 .outcomes.outcomes-3 .outcome { font-size: 12.5px; line-height: 1.2; padding: 10px 6px; text-align: center; }
 @media (max-width: 380px) { .outcomes.outcomes-3 { grid-template-columns: repeat(2, 1fr); } }
+
+/* ── Zaman seçici (iOS alarm tarzı) ─────────────────────────── */
+.when { display: flex; flex-direction: column; gap: 10px; }
+.when-ask { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; border-radius: 999px;
+  background: var(--glass); border: 0.5px solid var(--glass-edge); box-shadow: var(--glass-hi); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); }
+.when-ask input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 16px; color: var(--text); outline: none; padding: 8px 0; }
+.when-ask input::placeholder { color: var(--text-3, rgba(60,60,67,.45)); }
+.when-go { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 16px; flex-shrink: 0;
+  transition: transform .35s var(--spring), opacity .2s; }
+.when-go:disabled { opacity: .3; }
+.when-go:active { transform: scale(.88); }
+.when-miss { font-size: 13px; color: var(--danger); padding-left: 14px; }
+.when-quick { margin: 0; }
+
+.when-days { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.when-days::-webkit-scrollbar { display: none; }
+.when-days .day { position: relative; flex: 0 0 auto; width: 54px; padding: 7px 0 6px; border-radius: 16px; scroll-snap-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer;
+  background: var(--glass); border: 0.5px solid var(--glass-edge); box-shadow: var(--glass-hi); color: var(--text);
+  transition: background-color .3s var(--ease), color .2s, transform .35s var(--spring); }
+.when-days .day:active { transform: scale(.92); }
+.when-days .day span { font-size: 11px; color: var(--text-2); line-height: 1.2; white-space: nowrap; }
+.when-days .day b { font-size: 20px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.when-days .day.sun span:first-child { color: var(--danger); }
+.when-days .day.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 6px 16px rgba(10,132,255,.35); }
+.when-days .day.on span { color: rgba(255,255,255,.85); }
+.when-days .day.cal b { font-size: 17px; }
+.when-days .day.cal input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+.when-mode { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 12px; background: var(--bg-active); }
+.when-mode button { position: relative; z-index: 1; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: var(--text); padding: 7px 0; border-radius: 9px; }
+.when-thumb { position: absolute; z-index: 0; top: 3px; left: 3px; width: calc(50% - 3px); height: calc(100% - 6px); border-radius: 9px;
+  background: var(--glass-solid); box-shadow: 0 2px 8px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); transition: transform .45s var(--spring); }
+
+.when-clock { position: relative; display: flex; justify-content: center; align-items: center; gap: 2px; height: 200px; overflow: hidden;
+  border-radius: var(--r); background: var(--glass); border: 0.5px solid var(--glass-edge); box-shadow: var(--glass-hi);
+  transition: height .45s var(--spring), opacity .3s, margin .45s var(--spring); }
+.when-clock.hide { height: 0; opacity: 0; margin-top: -10px; border-width: 0; }
+.when-band { position: absolute; left: 12px; right: 12px; top: 80px; height: 40px; border-radius: 10px; background: var(--bg-active); pointer-events: none; }
+.wheel { position: relative; z-index: 1; height: 200px; width: 76px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent); }
+.wheel::-webkit-scrollbar { display: none; }
+.wheel-pad { height: 80px; }
+.wheel-item { height: 40px; line-height: 40px; text-align: center; scroll-snap-align: center; font-size: 24px; font-variant-numeric: tabular-nums;
+  color: var(--text-2); cursor: pointer; transition: color .2s, font-size .2s; }
+.wheel-item.on { color: var(--text); font-size: 30px; font-weight: 500; }
+.when-colon { position: relative; z-index: 1; font-size: 28px; font-weight: 500; padding-bottom: 4px; }
+.when-flexnote { font-size: 13px; color: var(--text-2); padding: 2px 4px; }
+.when-sum { text-align: center; font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+
+.when-field { width: 100%; }
+.when-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; font: inherit; color: var(--accent); font-weight: 500; padding: 4px 0; cursor: pointer; }
+.when-btn.empty { color: var(--danger); }
+.when-btn .chev { font-size: 11px; opacity: .6; }
+.when-pop { margin-top: 8px; animation: whenIn .45s var(--spring) backwards; }
+.when-actions { display: flex; gap: 8px; margin-top: 10px; }
+.when-actions .btn { flex: 1; justify-content: center; }
+@keyframes whenIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+
+/* Toplantı satırları: iki satırlı zaman */
+.item .when-cell { width: 58px; flex-shrink: 0; display: flex; flex-direction: column; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.item .when-cell b { font-size: 15px; font-weight: 600; color: var(--text); }
+.item .when-cell span { font-size: 11.5px; color: var(--text-2); }
+.item .when-cell.flex b { font-size: 13px; color: var(--accent); }
+.section .sub { font-weight: 400; color: var(--text-2); font-size: 13px; margin-left: 6px; }
+.row-input { display: flex; gap: 8px; align-items: center; }
+.row-input .input { flex: 1; min-width: 0; }
+.row-input .chip { flex-shrink: 0; padding: 8px 12px; font-size: 13px; }
+.when, .when-days, .when-field, .pv { min-width: 0; max-width: 100%; }

@@ -1,6 +1,8 @@
 import { dirUrl, fmtKm, fmtMin, km, useBase } from '../lib/geo'
 import { useEffect, useState } from 'react'
-import Panel, { Prop, fromLocalInput, toLocalInput } from './Panel'
+import Panel, { Prop } from './Panel'
+import WhenPicker, { WhenField, type When } from './WhenPicker'
+import { meetingEnd } from '../lib/when'
 import { LOST_REASONS, PACKAGES, STAGES, supabase, telHref, type Deal, type Meeting, type Stage } from '../lib/supabase'
 import { useSession } from '../lib/session'
 
@@ -36,10 +38,10 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
   const [pkg, setPkg] = useState('')
   const [amount, setAmount] = useState('')
   const [lost, setLost] = useState('')
-  const [follow, setFollow] = useState('')
+  const [follow, setFollow] = useState<When>({ iso: null, flex: false })
   const [note, setNote] = useState('')
   const [paid, setPaid] = useState('')
-  const [next, setNext] = useState('')
+  const [next, setNext] = useState<When>({ iso: null, flex: false })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [demo, setDemo] = useState<{ status: string; preview_url: string | null; editor_url: string | null; slug: string | null } | null>(null)
@@ -56,16 +58,16 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
     else { onSaved(); refreshBadges() }
   }
 
-  const ended = m.scheduled_at && new Date(m.scheduled_at).getTime() + m.duration_min * 60000 < Date.now()
+  const ended = m.scheduled_at && meetingEnd(m) < Date.now()
 
   const saveResult = async () => {
     if (!result) return
-    if (result === 'tekrar' && !next) { setErr('Yeni görüşmenin gününü ve saatini gir.'); return }
+    if (result === 'tekrar' && !next.iso) { setErr('Yeni görüşmenin gününü ve saatini gir.'); return }
     setBusy(true); setErr('')
     const label = RESULTS.find((r) => r[0] === result)![2]
     const fullNote = [m.notes, `Sonuç: ${label}${note ? ' — ' + note : ''}`].filter(Boolean).join('\n')
     await supabase.from('meetings').update({ status: result === 'gelmedi' ? 'gelmedi' : 'yapildi', result_entered: true, notes: fullNote }).eq('id', m.id)
-    const followAt = fromLocalInput(follow) ?? (FOLLOW_DEF[result] ? inDays(FOLLOW_DEF[result]!) : null)
+    const followAt = follow.iso ?? (FOLLOW_DEF[result] ? inDays(FOLLOW_DEF[result]!) : null)
     if (deal) {
       const stageOf: Record<Result, Stage> = { satis: 'satis', teklif: 'teklif', dusunuyor: 'dusunuyor', danisacak: 'dusunuyor', wp: 'dusunuyor', tekrar: 'demo', uzun_vade: 'dusunuyor', gelmedi: 'toplanti', kayip: 'kayip' }
       const p: Partial<Deal> = { stage: stageOf[result], notes: [deal.notes, `${new Date().toLocaleDateString('tr-TR')}: ${label}${note ? ' — ' + note : ''}`].filter(Boolean).join('\n') }
@@ -76,7 +78,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
       if (result === 'satis') { p.closed_at = new Date().toISOString(); p.next_followup_at = null }
       if (result === 'kayip') { p.lost_reason = lost || null; p.closed_at = new Date().toISOString(); p.next_followup_at = null }
       if (followAt && result !== 'satis' && result !== 'kayip') { p.next_followup_at = followAt; p.followup_step = 'ara' }
-      if (result === 'tekrar') p.next_followup_at = fromLocalInput(next)
+      if (result === 'tekrar') p.next_followup_at = next.iso
       await supabase.from('deals').update(p).eq('id', deal.id)
       if (result === 'satis' && paid && Number(paid) > 0) await supabase.from('payments').insert({ deal_id: deal.id, amount: Number(paid), paid_at: new Date().toISOString().slice(0, 10), note: 'Toplantıda alındı' })
     }
@@ -84,12 +86,12 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
     if (result === 'wp') await supabase.from('leads').update({ status: 'wp', wa_sent_at: null, call_back_at: followAt }).eq('id', m.lead_id)
     if (result === 'uzun_vade') await supabase.from('leads').update({ status: 'uzun_vade', call_back_at: followAt }).eq('id', m.lead_id)
     if (result === 'tekrar') {
-      await supabase.from('meetings').insert({ lead_id: m.lead_id, created_by: m.created_by, attendees: m.attendees, scheduled_at: fromLocalInput(next), contact_name: m.contact_name, notes: 'İkinci görüşme' })
+      await supabase.from('meetings').insert({ lead_id: m.lead_id, created_by: m.created_by, attendees: m.attendees, scheduled_at: next.iso, time_flex: next.flex, contact_name: m.contact_name, contact_unknown: m.contact_unknown, notes: 'İkinci görüşme' })
     }
     setBusy(false); onSaved(); refreshBadges(); onClose()
   }
 
-  const missing = !m.scheduled_at || !(m.contact_name ?? '').trim()
+  const missing = !m.scheduled_at || (!(m.contact_name ?? '').trim() && !m.contact_unknown)
   const biz = m.leads
 
   return (
@@ -97,20 +99,23 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
       <h1>{biz?.business_name ?? 'Toplantı'}</h1>
       {missing && m.status === 'planli' && (
         <div className="callout"><span className="ic">⚠️</span>
-          <div><b>Eksik bilgi.</b> {!m.scheduled_at && 'Saat girilmemiş. '}{!(m.contact_name ?? '').trim() && 'Yetkilinin adı girilmemiş.'}</div>
+          <div><b>Eksik bilgi.</b> {!m.scheduled_at && 'Saat girilmemiş. '}{!(m.contact_name ?? '').trim() && !m.contact_unknown && 'Yetkilinin adı girilmemiş.'}</div>
         </div>
       )}
       <div className="props">
         <Prop k="Zaman">
-          <input type="datetime-local" defaultValue={toLocalInput(m.scheduled_at)} onBlur={(e) => patch({ scheduled_at: fromLocalInput(e.target.value) })} />
+          <WhenField value={{ iso: m.scheduled_at, flex: !!m.time_flex }} allowFlex empty="Saat girilmedi" onSave={(v) => patch({ scheduled_at: v.iso, time_flex: v.flex })} />
         </Prop>
-        <Prop k="Süre">
+        {!m.time_flex && <Prop k="Süre">
           <select value={m.duration_min} onChange={(e) => patch({ duration_min: Number(e.target.value) })}>
             {[30, 45, 60, 90, 120].map((n) => <option key={n} value={n}>{n} dk</option>)}
           </select>
-        </Prop>
+        </Prop>}
         <Prop k="Yetkili">
-          <input defaultValue={m.contact_name ?? ''} placeholder="İsim gir" onBlur={(e) => patch({ contact_name: e.target.value.trim() || null })} />
+          <div className="row-input">
+            <input key={m.contact_unknown ? 'u' : 'k'} defaultValue={m.contact_name ?? ''} placeholder={m.contact_unknown ? 'Bilinmiyor' : 'İsim gir'} onBlur={(e) => { const v = e.target.value.trim(); if (v !== (m.contact_name ?? '')) patch({ contact_name: v || null, contact_unknown: v ? false : m.contact_unknown }) }} />
+            {!(m.contact_name ?? '').trim() && <button type="button" className={'chip' + (m.contact_unknown ? ' on' : '')} onClick={() => patch({ contact_unknown: !m.contact_unknown })}>Bilinmiyor</button>}
+          </div>
         </Prop>
         <Prop k="Katılan">{people.filter((p) => m.attendees?.includes(p.id)).map((p) => p.full_name).join(', ') || '—'}</Prop>
         <Prop k="Telefon">{biz?.phone ? <a href={telHref(biz.phone)}>{biz.phone}</a> : '—'}</Prop>
@@ -135,7 +140,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
           <div className="muted" style={{ fontSize: 13 }}>{ended ? 'Toplantı nasıl geçti?' : 'Toplantı sonucu (toplantıdan sonra)'}</div>
           <div className="outcomes outcomes-3">
             {RESULTS.map(([k, e, l]) => (
-              <button key={k} className={'outcome' + (result === k ? ' on' : '')} onClick={() => { setResult(k); setFollow(''); setErr('') }}><span className="e">{e}</span>{l}</button>
+              <button key={k} className={'outcome' + (result === k ? ' on' : '')} onClick={() => { setResult(k); setFollow({ iso: null, flex: false }); setErr('') }}><span className="e">{e}</span>{l}</button>
             ))}
           </div>
           {(result === 'satis' || result === 'teklif') && (
@@ -169,16 +174,13 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
             </div>
           )}
           {result === 'tekrar' && (
-            <div className="field"><label>Yeni görüşme günü ve saati</label>
-              <input className="input" type="datetime-local" value={next} onChange={(e) => setNext(e.target.value)} />
+            <div className="field"><label>Yeni görüşme ne zaman?</label>
+              <WhenPicker value={next} onChange={setNext} allowFlex defaultHour={14} />
             </div>
           )}
           {result && FOLLOW_QUICK[result] && (
             <div className="field"><label>{result === 'wp' ? 'Mesajdan sonra ne zaman arayalım?' : result === 'gelmedi' ? 'Ne zaman tekrar arayıp yeni gün alalım?' : 'Ne zaman takip edelim?'}</label>
-              <div className="chips" style={{ marginBottom: 6 }}>
-                {FOLLOW_QUICK[result]!.map(([lbl, d]) => { const v = toLocalInput(inDays(d)); return <button key={lbl} className={'chip' + (follow === v ? ' on' : '')} onClick={() => setFollow(v)}>{lbl}</button> })}
-              </div>
-              <input className="input" type="datetime-local" value={follow} onChange={(e) => setFollow(e.target.value)} />
+              <WhenPicker value={follow} onChange={setFollow} quick={FOLLOW_QUICK[result]!.map(([lbl, d]) => [lbl, () => ({ iso: inDays(d), flex: false })])} />
             </div>
           )}
           {result === 'wp' && biz?.phone && (

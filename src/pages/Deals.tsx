@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { LOST_REASONS, PACKAGES, STAGES, supabase, tl, type Deal, type Stage } from '../lib/supabase'
-import Panel, { Prop, fromLocalInput, toLocalInput } from '../components/Panel'
+import Panel, { Prop } from '../components/Panel'
+import { WhenField } from '../components/WhenPicker'
 import { useSession } from '../lib/session'
 import { Link } from 'react-router-dom'
 
@@ -56,7 +57,7 @@ function DealPanel({ deal, onClose, onSaved }: { deal: Deal; onClose: () => void
         )}
         {(d.stage === 'dusunuyor' || d.stage === 'teklif' || d.stage === 'demo') && (
           <>
-            <Prop k="Sonraki takip"><input type="datetime-local" defaultValue={toLocalInput(d.next_followup_at)} onBlur={(e) => patch({ next_followup_at: fromLocalInput(e.target.value) })} /></Prop>
+            <Prop k="Sonraki takip"><WhenField value={{ iso: d.next_followup_at, flex: false }} empty="Tarih yok" onSave={(v) => patch({ next_followup_at: v.iso })} /></Prop>
             <Prop k="Takip adımı">
               <select value={d.followup_step} onChange={(e) => patch({ followup_step: e.target.value as Deal['followup_step'] })}>
                 <option value="ara">Önce ara</option>

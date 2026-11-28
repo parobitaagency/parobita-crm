@@ -1,27 +1,29 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fmtTime, supabase, type Meeting } from '../lib/supabase'
+import { supabase, type Meeting } from '../lib/supabase'
+import { dayName, fmtClock } from '../lib/when'
 import MeetingPanel from '../components/MeetingPanel'
 import CalendarView from '../components/CalendarView'
 import { fmtKm, fmtMin, km, shortDistrict, useBase } from '../lib/geo'
 
 const SEL = '*, leads(business_name, phone, address, district, maps_url, lat, lng)'
 
-const dayLabel = (d: Date) => {
-  const today = new Date(); today.setHours(0, 0, 0, 0)
-  const x = new Date(d); x.setHours(0, 0, 0, 0)
-  const diff = Math.round((x.getTime() - today.getTime()) / 86400000)
-  if (diff === 0) return 'Bugün'
-  if (diff === 1) return 'Yarın'
-  return d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })
+// Bölüm başlığı: "Bugün" + "29 Kasım Pazar" gibi küçük alt yazı
+const dayHead = (d: Date) => {
+  const name = dayName(d)
+  const full = d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })
+  return { key: d.toDateString(), name: name.includes(' ') ? d.toLocaleDateString('tr-TR', { weekday: 'long' }) : name, sub: full }
 }
 
 export function MeetingRow({ m, onClick, showDay }: { m: Meeting; onClick: () => void; showDay?: boolean }) {
-  const missing = !m.scheduled_at || !(m.contact_name ?? '').trim()
+  const missing = !m.scheduled_at || (!(m.contact_name ?? '').trim() && !m.contact_unknown)
   const base = useBase()
   const d = km(base, m.leads)
   return (
     <div className="item" onClick={onClick}>
-      <span className="time">{m.scheduled_at ? (showDay ? new Date(m.scheduled_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : fmtTime(m.scheduled_at)) : '—'}</span>
+      <span className={'when-cell' + (m.time_flex ? ' flex' : '')}>
+        <b>{m.scheduled_at ? fmtClock(m.scheduled_at, m.time_flex) : 'Saat?'}</b>
+        {showDay && m.scheduled_at && <span>{dayName(new Date(m.scheduled_at), true)}</span>}
+      </span>
       <div className="grow">
         <div className="t">{m.leads?.business_name}</div>
         <div className="s">{[m.contact_name, shortDistrict(m.leads?.district) && '📍 ' + shortDistrict(m.leads?.district)].filter(Boolean).join(' · ') || ' '}</div>
@@ -48,15 +50,15 @@ export default function Meetings() {
     ])
     const all = (a.data ?? []) as Meeting[]
     const awaitIds = new Set((b.data ?? []).map((x) => x.id))
-    setMissing(all.filter((m) => !m.scheduled_at || !(m.contact_name ?? '').trim()))
+    setMissing(all.filter((m) => !m.scheduled_at || (!(m.contact_name ?? '').trim() && !m.contact_unknown)))
     setAwaiting(all.filter((m) => awaitIds.has(m.id)))
     setUpcoming(all.filter((m) => m.scheduled_at && !awaitIds.has(m.id) && new Date(m.scheduled_at) >= start))
   }, [])
 
   useEffect(() => { load() }, [load])
 
-  const groups = upcoming.reduce<Record<string, Meeting[]>>((acc, m) => {
-    const k = dayLabel(new Date(m.scheduled_at!)); (acc[k] ||= []).push(m); return acc
+  const groups = upcoming.reduce<Record<string, { name: string; sub: string; ms: Meeting[] }>>((acc, m) => {
+    const h = dayHead(new Date(m.scheduled_at!)); (acc[h.key] ||= { name: h.name, sub: h.sub, ms: [] }).ms.push(m); return acc
   }, {})
 
   return (
@@ -77,7 +79,7 @@ export default function Meetings() {
 
       {missing.length > 0 && (
         <>
-          <div className="callout"><span className="ic">⚠️</span><div><b>{missing.length} toplantıda eksik bilgi var.</b> Saat ya da yetkili adı girilmemiş.</div></div>
+          <div className="callout"><span className="ic">⚠️</span><div><b>{missing.length} toplantıda eksik bilgi var.</b> Saat ya da yetkili adı yok. Saat esnekse toplantıda “Gün içinde”, isim bilinmiyorsa “Bilinmiyor” seç.</div></div>
           <div className="list">{missing.map((m) => <MeetingRow key={m.id} m={m} showDay onClick={() => setOpen(m)} />)}</div>
         </>
       )}
@@ -89,9 +91,9 @@ export default function Meetings() {
         </>
       )}
 
-      {Object.entries(groups).map(([day, ms]) => (
+      {Object.entries(groups).map(([day, { name, sub, ms }]) => (
         <div key={day}>
-          <h2 className="section">{day} <span className="n">{ms.length}</span></h2>
+          <h2 className="section">{name}<span className="sub">{sub}</span> <span className="n">{ms.length}</span></h2>
           <div className="list">{ms.map((m) => <MeetingRow key={m.id} m={m} onClick={() => setOpen(m)} />)}</div>
         </div>
       ))}

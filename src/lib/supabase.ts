@@ -44,6 +44,8 @@ export interface Meeting {
   scheduled_at: string | null
   duration_min: number
   contact_name: string | null
+  time_flex?: boolean
+  contact_unknown?: boolean
   status: 'planli' | 'yapildi' | 'iptal' | 'gelmedi'
   result_entered: boolean
   notes: string | null
