@@ -104,17 +104,31 @@ if @wifiNow == "" {
                 }
         }
         if @oOutcome == "toplanti" {
-            @oStart = prompt("{@oName} · toplantı günü ve saati", "Date and Time")
-            @oContactRaw = prompt("Yetkilinin adı")
+            @oContactRaw = prompt("Yetkilinin adı (bilmiyorsan boş bırak)")
             @oContact = replaceText("¦", " ", "{@oContactRaw}")
-            @oWhen = formatDate(@oStart, "Custom", "yyyy-MM-dd'T'HH:mm:ssZZZZZ")
-            @oEnd = adjustDate(@oStart, "Add", qty(1, "hr"))
-            rawAction("is.workflow.actions.addnewevent", {
-                "WFCalendarItemTitle": "Toplantı · {@oName}",
-                "WFCalendarItemStartDate": "{@oStart}",
-                "WFCalendarItemEndDate": "{@oEnd}",
-                "WFCalendarItemNotes": "Yetkili: {@oContact} · Tel: {@oPhone}"
-            })
+            menu "{@oName} · toplantı saati belli mi?" {
+                item "🕐 Gün ve saat belli":
+                    @oStart = prompt("{@oName} · toplantı günü ve saati", "Date and Time")
+                    @oWhen = formatDate(@oStart, "Custom", "yyyy-MM-dd'T'HH:mm:ssZZZZZ")
+                    @oEnd = adjustDate(@oStart, "Add", qty(1, "hr"))
+                    rawAction("is.workflow.actions.addnewevent", {
+                        "WFCalendarItemTitle": "Toplantı · {@oName}",
+                        "WFCalendarItemStartDate": "{@oStart}",
+                        "WFCalendarItemEndDate": "{@oEnd}",
+                        "WFCalendarItemNotes": "Yetkili: {@oContact} · Tel: {@oPhone}"
+                    })
+                item "🌤 Gün belli, saat esnek":
+                    @oDay = prompt("{@oName} · hangi gün?", "Date")
+                    @oWhen = formatDate(@oDay, "Custom", "yyyy-MM-dd")
+                    @oDayEnd = adjustDate(@oDay, "Add", qty(1, "day"))
+                    rawAction("is.workflow.actions.addnewevent", {
+                        "WFCalendarItemTitle": "🌤 Toplantı (gün içinde) · {@oName}",
+                        "WFCalendarItemStartDate": "{@oDay}",
+                        "WFCalendarItemEndDate": "{@oDayEnd}",
+                        "WFCalendarItemAllDay": true,
+                        "WFCalendarItemNotes": "Saat esnek · Yetkili: {@oContact} · Tel: {@oPhone}"
+                    })
+            }
         }
         if @oOutcome == "sonra_ara" {
             menu "{@oName} · ne zaman tekrar arayalım?" {
@@ -351,16 +365,30 @@ repeat i for @limit {
     }
 
     if @outcome == "toplanti" {
-        @start = prompt("{@name} · toplantı günü ve saati", "Date and Time")
-        @contact = prompt("Yetkilinin adı")
-        @when = formatDate(@start, "Custom", "yyyy-MM-dd'T'HH:mm:ssZZZZZ")
-        @end = adjustDate(@start, "Add", qty(1, "hr"))
-        rawAction("is.workflow.actions.addnewevent", {
-            "WFCalendarItemTitle": "Toplantı · {@name}",
-            "WFCalendarItemStartDate": "{@start}",
-            "WFCalendarItemEndDate": "{@end}",
-            "WFCalendarItemNotes": "Yetkili: {@contact} · Tel: {@phone}"
-        })
+        @contact = prompt("Yetkilinin adı (bilmiyorsan boş bırak)")
+        menu "{@name} · toplantı saati belli mi?" {
+            item "🕐 Gün ve saat belli":
+                @start = prompt("{@name} · toplantı günü ve saati", "Date and Time")
+                @when = formatDate(@start, "Custom", "yyyy-MM-dd'T'HH:mm:ssZZZZZ")
+                @end = adjustDate(@start, "Add", qty(1, "hr"))
+                rawAction("is.workflow.actions.addnewevent", {
+                    "WFCalendarItemTitle": "Toplantı · {@name}",
+                    "WFCalendarItemStartDate": "{@start}",
+                    "WFCalendarItemEndDate": "{@end}",
+                    "WFCalendarItemNotes": "Yetkili: {@contact} · Tel: {@phone}"
+                })
+            item "🌤 Gün belli, saat esnek":
+                @day = prompt("{@name} · hangi gün?", "Date")
+                @when = formatDate(@day, "Custom", "yyyy-MM-dd")
+                @dayEnd = adjustDate(@day, "Add", qty(1, "day"))
+                rawAction("is.workflow.actions.addnewevent", {
+                    "WFCalendarItemTitle": "🌤 Toplantı (gün içinde) · {@name}",
+                    "WFCalendarItemStartDate": "{@day}",
+                    "WFCalendarItemEndDate": "{@dayEnd}",
+                    "WFCalendarItemAllDay": true,
+                    "WFCalendarItemNotes": "Saat esnek · Yetkili: {@contact} · Tel: {@phone}"
+                })
+        }
     }
     if @outcome == "sonra_ara" {
         menu "{@name} · ne zaman tekrar arayalım?" {
