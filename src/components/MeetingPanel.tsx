@@ -118,7 +118,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
         <Prop k="Mesafe">{(() => { const d = km(base, biz); return d == null ? <span className="muted">—</span> : <span>{fmtKm(d)} <span className="muted">· arabayla {fmtMin(d)} (ofisten)</span></span> })()}</Prop>
         <Prop k="Demo site">{demo?.status === 'hazir' && demo.preview_url
           ? <span><a href={demo.preview_url} target="_blank" rel="noreferrer">🪄 Siteyi aç</a>{demo.editor_url && <> · <a className="muted" href={demo.editor_url} target="_blank" rel="noreferrer">Lovable</a></>}</span>
-          : <span className="muted">{demo?.status === 'hata' ? 'Kurulamadı' : 'Gece hazırlanacak'}</span>}</Prop>
+          : <span className="muted">{demo?.status === 'hata' ? 'Kurulamadı' : demo?.status === 'kuruluyor' ? '⏳ Hazırlanıyor…' : demo?.status === 'atlandi' ? 'Kurulmayacak' : 'Sırada'}</span>}</Prop>
         {deal && <Prop k="Satış aşaması"><span className={'tag ' + STAGES.find((s) => s.key === deal.stage)!.tone}>{STAGES.find((s) => s.key === deal.stage)!.label}</span></Prop>}
         <Prop k="Not"><textarea rows={2} defaultValue={m.notes ?? ''} onBlur={(e) => patch({ notes: e.target.value || null })} /></Prop>
       </div>
