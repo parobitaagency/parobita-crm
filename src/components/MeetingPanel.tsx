@@ -42,10 +42,12 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
   const [next, setNext] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [demo, setDemo] = useState<{ status: string; preview_url: string | null; editor_url: string | null } | null>(null)
 
   useEffect(() => {
     supabase.from('deals').select('*').eq('meeting_id', meeting.id).maybeSingle().then(({ data }) => setDeal(data as Deal | null))
-  }, [meeting.id])
+    supabase.from('demo_sites').select('status,preview_url,editor_url').eq('lead_id', meeting.lead_id).maybeSingle().then(({ data }) => setDemo(data))
+  }, [meeting.id, meeting.lead_id])
 
   const patch = async (p: Partial<Meeting>) => {
     setM({ ...m, ...p })
@@ -114,6 +116,9 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
         <Prop k="Telefon">{biz?.phone ? <a href={telHref(biz.phone)}>{biz.phone}</a> : '—'}</Prop>
         <Prop k="Adres"><span className="muted">{[biz?.district, biz?.address].filter(Boolean).join(' · ') || '—'}</span></Prop>
         <Prop k="Mesafe">{(() => { const d = km(base, biz); return d == null ? <span className="muted">—</span> : <span>{fmtKm(d)} <span className="muted">· arabayla {fmtMin(d)} (ofisten)</span></span> })()}</Prop>
+        <Prop k="Demo site">{demo?.status === 'hazir' && demo.preview_url
+          ? <span><a href={demo.preview_url} target="_blank" rel="noreferrer">🪄 Siteyi aç</a>{demo.editor_url && <> · <a className="muted" href={demo.editor_url} target="_blank" rel="noreferrer">Lovable</a></>}</span>
+          : <span className="muted">{demo?.status === 'hata' ? 'Kurulamadı' : 'Gece hazırlanacak'}</span>}</Prop>
         {deal && <Prop k="Satış aşaması"><span className={'tag ' + STAGES.find((s) => s.key === deal.stage)!.tone}>{STAGES.find((s) => s.key === deal.stage)!.label}</span></Prop>}
         <Prop k="Not"><textarea rows={2} defaultValue={m.notes ?? ''} onBlur={(e) => patch({ notes: e.target.value || null })} /></Prop>
       </div>
