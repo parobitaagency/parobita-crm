@@ -144,6 +144,91 @@ function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b7
 const GOALS = [100_000, 200_000, 300_000, 500_000]
 type PoolLead = { business_name: string; niche: string | null; district: string | null }
 
+// Hedefe ulaşmak için plan: kapasite varsayımları + gerçek oranlar
+const CAP = { callsPerCaller: 120, meetsPerCloser: 3, buildHours: 6, demoH: 0.4, deliveryH: 3, workDays: 25, founders: 2 }
+type Rates = { ans: number; meet: number; close: number; avg: number; mix: Record<string, number> }
+
+function Plan({ goal, rates }: { goal: number; rates: Rates }) {
+  const sales = goal / rates.avg
+  const meets = sales / rates.close
+  const calls = meets / (rates.meet * rates.ans)
+  const d = { calls: calls / CAP.workDays, meets: meets / CAP.workDays, sales: sales / CAP.workDays }
+  const fte = {
+    call: d.calls / CAP.callsPerCaller,
+    meet: d.meets / CAP.meetsPerCloser,
+    build: (d.meets * CAP.demoH + d.sales * CAP.deliveryH) / CAP.buildHours,
+  }
+  // Kurucular önce en değerli işleri alır: toplantı + site; artanı aramaya
+  let free = CAP.founders
+  const fMeet = Math.min(free, fte.meet); free -= fMeet
+  const fBuild = Math.min(free, fte.build); free -= fBuild
+  const fCall = Math.min(free, fte.call); free -= fCall
+  const hire = { call: Math.ceil(Math.max(0, fte.call - fCall) - 0.15), meet: Math.ceil(Math.max(0, fte.meet - fMeet) - 0.15), build: Math.ceil(Math.max(0, fte.build - fBuild) - 0.15) }
+  const team = hire.call + hire.meet + hire.build
+  const callers = Math.max(1, hire.call + (fCall > 0.05 ? CAP.founders : 0))
+  const perCaller = Math.round(d.calls / callers)
+  const meetValue = rates.avg * rates.close
+  const leadsMonth = Math.round(calls / 1.4)
+
+  // Kaldıraçlar: hangi oran iyileşirse kaç arama kazandırır
+  const callsWith = (r: Partial<Rates>) => { const x = { ...rates, ...r }; return (goal / x.avg) / x.close / (x.meet * x.ans) }
+  const kurumsalAvg = (() => { const m = { ...rates.mix }; const t0 = m.baslangic + m.profesyonel + m.kurumsal; m.kurumsal += t0 * 0.2; const t = m.baslangic + m.profesyonel + m.kurumsal; return (m.baslangic * 5000 + m.profesyonel * 9000 + m.kurumsal * 20000) / t })()
+  const levers = [
+    { k: 'Toplantıda kapanışı +10 puan artırmak', v: calls - callsWith({ close: rates.close + 0.1 }) },
+    { k: 'Açanlardan toplantı oranını 1,5 katına çıkarmak (pitch)', v: calls - callsWith({ meet: rates.meet * 1.5 }) },
+    { k: 'Kurumsal paketi daha çok sattırmak (ortalama ' + tl(kurumsalAvg) + ')', v: calls - callsWith({ avg: kurumsalAvg }) },
+    { k: 'En iyi saatlerde arayarak açma oranını +10 puan', v: calls - callsWith({ ans: Math.min(0.95, rates.ans + 0.1) }) },
+  ].sort((a, b) => b.v - a.v)
+
+  const tips: string[] = []
+  if (team === 0) tips.push(`İkiniz yetiyorsunuz. Ekibe gerek yok; asıl iş her gün ~${Math.round(d.calls / 2)} aramayı aksatmadan yapmak.`)
+  else tips.push(`${team} kişilik ekip gerekiyor: ${[hire.call && `${hire.call} arayıcı`, hire.meet && `${hire.meet} toplantıcı (satış)`, hire.build && `${hire.build} site yapımcısı`].filter(Boolean).join(', ')}. Siz ikiniz ${fMeet >= 1.5 ? 'toplantılara ve kapanışa' : fMeet > 0 ? 'toplantılara' : 'aramaya'} odaklanın.`)
+  if (hire.call) tips.push(`Bir toplantının size ortalama değeri ~${tl(meetValue)}. Arayıcıya toplantı başı bunun %10–15'i (~${tl(meetValue * 0.1)}–${tl(meetValue * 0.15)}) prim vermek kârlı kalır.`)
+  tips.push(`Ayda ~${leadsMonth.toLocaleString('tr-TR')} yeni lead lazım, günde ~${Math.round(leadsMonth / CAP.workDays)}. Günlük lead görevi bu hızda çalışmalı.`)
+  if (leadsMonth > 2500) tips.push('Bu tempo Ankara\'daki uygun işletmeleri birkaç ayda tüketir. İkinci şehir (uzaktan arama + toplantıyı online ya da yerel temsilci) gündeme gelmeli.')
+  if (d.sales >= 1) tips.push(`Günde ~${d.sales.toFixed(1).replace('.', ',')} satış teslimi demek. Site yapımı şablonlaşmalı, ürün yükleme işi ayrı birine geçmeli.`)
+  tips.push(`En büyük kaldıraç: ${levers[0].k.toLowerCase()}. Ayda ~${Math.round(levers[0].v).toLocaleString('tr-TR')} arama tasarrufu.`)
+
+  const fmt1 = (n: number) => n < 10 ? n.toFixed(1).replace('.', ',') : Math.round(n).toLocaleString('tr-TR')
+  const slots = (n: number) => { const s = ['11:00', '14:00', '16:30', '10:00', '15:30', '17:30']; return s.slice(0, Math.max(1, Math.min(6, Math.round(n)))).sort().join(', ') }
+  const mPer = Math.max(1, d.meets / Math.max(1, hire.meet + fMeet))
+  const am = Math.round(perCaller * 0.6), pm = perCaller - am
+
+  return (
+    <>
+      <h2 className="section">Bu raddeye gelmek için</h2>
+      <div className="stats">
+        <div className="stat"><div className="k">Aylık</div><div className="v">{fmt1(calls)}</div><div className="delta faint">arama · {fmt1(meets)} toplantı · {fmt1(sales)} satış</div></div>
+        <div className="stat"><div className="k">Günlük (Pzt–Cmt)</div><div className="v">{fmt1(d.calls)}</div><div className="delta faint">arama · {fmt1(d.meets)} toplantı · {fmt1(d.sales)} satış</div></div>
+        <div className="stat"><div className="k">Ekip</div><div className="v">{CAP.founders + team} kişi</div><div className="delta faint">{team ? `siz 2 + ${team} yeni` : 'sadece siz ikiniz'}</div></div>
+        <div className="stat"><div className="k">Toplantı değeri</div><div className="v">{tl(meetValue)}</div><div className="delta faint">ortalama satış × kapanış</div></div>
+      </div>
+
+      <div className="callout neutral insights" style={{ marginTop: 10 }}>
+        <div className="ic">🧭</div>
+        <ul>{tips.map((t) => <li key={t}>{t}</li>)}</ul>
+      </div>
+
+      <h2 className="section">Bir gün tahminen böyle geçer</h2>
+      <div className="list">
+        <div className="item"><div className="time">09:45</div><div className="grow"><div className="t">Güne başlama</div><div className="s">Dünkü sonuçlar, bugünün hedefi: {fmt1(d.calls)} arama, {fmt1(d.meets)} toplantı</div></div></div>
+        <div className="item"><div className="time">10:00</div><div className="grow"><div className="t">Arama bloğu 1 {callers > 1 ? `(${callers} arayıcı)` : ''}</div><div className="s">Kişi başı ~{am} arama, 13:00'e kadar · ~{fmt1(d.meets * 0.6)} toplantı çıkmalı</div></div></div>
+        <div className="item"><div className="time">11:00</div><div className="grow"><div className="t">Toplantılar {hire.meet ? `(${hire.meet + Math.round(fMeet)} toplantıcı)` : '(siz)'}</div><div className="s">Kişi başı ~{fmt1(mPer)} toplantı: {slots(mPer)} · Demo siteler bir gün önceden hazır</div></div></div>
+        <div className="item"><div className="time">13:00</div><div className="grow"><div className="t">Öğle + demo hazırlığı</div><div className="s">Yarınki {fmt1(d.meets)} toplantının demo siteleri (~{Math.round(d.meets * CAP.demoH * 60)} dk iş)</div></div></div>
+        <div className="item"><div className="time">14:30</div><div className="grow"><div className="t">Arama bloğu 2</div><div className="s">Kişi başı ~{pm} arama · Önce "sonra ara" ve WhatsApp bekleyenler</div></div></div>
+        <div className="item"><div className="time">16:30</div><div className="grow"><div className="t">Teslim ve üretim</div><div className="s">~{fmt1(d.sales)} yeni satışın sitesi ve ürün yüklemesi ({Math.round(d.sales * CAP.deliveryH * 10) / 10} saat iş)</div></div></div>
+        <div className="item"><div className="time">18:30</div><div className="grow"><div className="t">Kapanış</div><div className="s">Sonuçlar CRM'de, yarının ~{Math.round(leadsMonth / CAP.workDays)} lead'i hazır, düşünenlere takip</div></div></div>
+      </div>
+
+      <h2 className="section">Kaldıraçlar</h2>
+      <div className="viz-card">
+        <HBars rows={levers.map((l) => ({ k: l.k, v: Math.max(0, Math.round(l.v)) }))} fmt={(n) => `−${n.toLocaleString('tr-TR')} arama/ay`} empty="" />
+        <div className="faint" style={{ marginTop: 8, fontSize: 12 }}>Varsayımlar: arayıcı günde ~{CAP.callsPerCaller} arama (saatte 30, 4 saat net), toplantıcı günde {CAP.meetsPerCloser} toplantı, demo ~{CAP.demoH * 60} dk, teslim ~{CAP.deliveryH} saat, ayda {CAP.workDays} iş günü.</div>
+      </div>
+    </>
+  )
+}
+
 /* ---------- Sayfa ---------- */
 
 export default function Analytics() {
@@ -405,6 +490,8 @@ export default function Analytics() {
           <ul>{insights.slice(0, 5).map((s) => <li key={s}>{s}</li>)}</ul>
         </div>
       )}
+
+      {fake && <Plan goal={goal} rates={rates} />}
 
       <h2 className="section">Ciro</h2>
       <div className="viz-card">
