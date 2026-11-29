@@ -541,3 +541,9 @@ body::after {
 .callout.larp .grow { flex: 1; min-width: 0; }
 .larp-goals { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .larp-in { width: 110px; border: 1px solid var(--line-2); background: transparent; color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Toplantı paneli: işletme fotoğrafları */
+.m-photos { display: flex; gap: 6px; overflow-x: auto; margin-top: 12px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.m-photos img { height: 92px; width: auto; border-radius: 10px; flex: none; scroll-snap-align: start; cursor: zoom-in; object-fit: cover; }
+.m-photo-big { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.m-photo-big img { max-width: 100%; max-height: 100%; border-radius: 12px; }

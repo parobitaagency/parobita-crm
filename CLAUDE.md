@@ -139,6 +139,7 @@ Son güncelleme: 29 Kasım 2026, 03:15 (Europe/Istanbul)
   - Hariç tutulanlar, GOP, Çayyolu ve eski Leads listeleri `lead_blocklist` tablosuna (1.147 kayıt).
 
 ### Yarım kalanlar ve sıradaki adımlar
+0. **(29 Kas) Özen puanı + toplantı cümleleri:** `supabase/037_demo_insight.sql` YAZILDI, UYGULANMADI (SB_PAT bu oturumda yoktu). Uygulanınca "Toplantı Demo Sitesi" görevinin prompt'u güncellenecek: fotoğraf kontaktından 1–10 lüks/özen puanı (8+ = 💎, tasarım tarifi daha özenli ama yine TEK mesaj, kredi artmaz), 4–6 toplantı cümlesi (paket önerisi dahil), seçilen 6 fotoğrafın URL'si → `bot_demo_save`'in yeni `lux, lux_note, photos, pitch` parametreleri. Toplantı panelinde gösterim (Özen etiketi, foto şeridi, "Toplantıda kullan") zaten yayında; kolonlar yokken sessizce gizli.
 1. **Kısayolu imzala ve dağıt** (en son: 7 sonuç seçeneği + saat düzeltmesi). Burak Mac'te `bash ~/Downloads/parobita-imza/imzala.command` çalıştırır. Sonra kendi telefonuna `~/Downloads/ara-burak/Parobita Ara.shortcut`'ı, Korhan'a `~/Downloads/ara-korhan/Parobita Ara.shortcut`'ı yükler. **Senin dosyanı Korhan'a verme**, içinde kişiye özel token var.
 2. **Açık soru:** Korhan "Fzt. Nur & Fzt. Gizem" kaydını toplantı olarak girmiş ama yetkili alanına "WP'den AT" yazmış. Bu kayıt toplantıdan çıkarılıp `wp` durumuna çevrilsin mi? Burak'a sor.
 3. **Korhan'ın 4 toplantısının saati yok:** Kısayol hatası yüzünden saat kaydedilmedi. Toplantılar şunlar:

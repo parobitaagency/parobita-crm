@@ -45,10 +45,14 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [demo, setDemo] = useState<{ status: string; preview_url: string | null; editor_url: string | null; slug: string | null } | null>(null)
+  const [ins, setIns] = useState<{ lux: number | null; lux_note: string | null; photos: string[] | null; pitch: string[] | null } | null>(null)
+  const [big, setBig] = useState<string | null>(null)
 
   useEffect(() => {
     supabase.from('deals').select('*').eq('meeting_id', meeting.id).maybeSingle().then(({ data }) => setDeal(data as Deal | null))
     supabase.from('demo_sites').select('status,preview_url,editor_url,slug').eq('lead_id', meeting.lead_id).maybeSingle().then(({ data }) => setDemo(data))
+    // Ayrı sorgu: kolonlar yoksa (göç uygulanmadıysa) sessizce boş kalır
+    supabase.from('demo_sites').select('lux,lux_note,photos,pitch').eq('lead_id', meeting.lead_id).maybeSingle().then(({ data, error }) => { if (!error) setIns(data) })
   }, [meeting.id, meeting.lead_id])
 
   const patch = async (p: Partial<Meeting>) => {
@@ -124,9 +128,23 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
         <Prop k="Demo site">{demo?.status === 'hazir' && (demo.slug || demo.preview_url)
           ? <span><a href={demo.slug ? `https://${demo.slug}.parobita.agency` : demo.preview_url!} target="_blank" rel="noreferrer">🪄 {demo.slug ? `${demo.slug}.parobita.agency` : 'Siteyi aç'}</a>{demo.editor_url && <> · <a className="muted" href={demo.editor_url} target="_blank" rel="noreferrer">Lovable</a></>}</span>
           : <span className="muted">{demo?.status === 'hata' ? 'Kurulamadı' : demo?.status === 'kuruluyor' ? '⏳ Hazırlanıyor…' : demo?.status === 'atlandi' ? 'Kurulmayacak' : 'Sırada'}</span>}</Prop>
+        {ins?.lux != null && <Prop k="Özen"><span><span className={'tag ' + (ins.lux >= 8 ? 'purple' : ins.lux >= 5 ? 'blue' : 'gray')}>{ins.lux >= 8 ? '💎 Özel müşteri' : ins.lux >= 5 ? 'Standart' : 'Sade'} · {ins.lux}/10</span>{ins.lux_note && <span className="muted"> {ins.lux_note}</span>}</span></Prop>}
         {deal && <Prop k="Satış aşaması"><span className={'tag ' + STAGES.find((s) => s.key === deal.stage)!.tone}>{STAGES.find((s) => s.key === deal.stage)!.label}</span></Prop>}
         <Prop k="Not"><textarea rows={2} defaultValue={m.notes ?? ''} onBlur={(e) => patch({ notes: e.target.value || null })} /></Prop>
       </div>
+
+      {!!ins?.photos?.length && (
+        <div className="m-photos">
+          {ins.photos.map((u) => <img key={u} src={u.includes('=') ? u : u + '=w400'} loading="lazy" alt="" onClick={() => setBig(u)} />)}
+        </div>
+      )}
+      {big && <div className="m-photo-big" onClick={() => setBig(null)}><img src={big.split('=')[0] + '=w1600'} alt="" /></div>}
+      {!!ins?.pitch?.length && (
+        <div className="callout neutral insights" style={{ marginTop: 12 }}>
+          <div className="ic">🗣️</div>
+          <div><div style={{ fontWeight: 600, marginBottom: 4 }}>Toplantıda kullan</div><ul>{ins.pitch.map((p) => <li key={p}>{p}</li>)}</ul></div>
+        </div>
+      )}
 
       {dirUrl(biz) && (
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
