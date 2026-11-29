@@ -145,7 +145,7 @@ const GOALS = [100_000, 200_000, 300_000, 500_000]
 type PoolLead = { business_name: string; niche: string | null; district: string | null }
 
 // Hedefe ulaşmak için plan: kapasite varsayımları + gerçek oranlar
-const CAP = { callsPerCaller: 120, meetsPerCloser: 3, buildHours: 6, demoH: 0.4, deliveryH: 3, workDays: 25, founders: 2 }
+const CAP = { callsPerCaller: 120, meetsPerCloser: 3, workDays: 25, founders: 2 }
 type Rates = { ans: number; meet: number; close: number; avg: number; mix: Record<string, number> }
 
 function Plan({ goal, rates }: { goal: number; rates: Rates }) {
@@ -156,7 +156,7 @@ function Plan({ goal, rates }: { goal: number; rates: Rates }) {
   const fte = {
     call: d.calls / CAP.callsPerCaller,
     meet: d.meets / CAP.meetsPerCloser,
-    build: (d.meets * CAP.demoH + d.sales * CAP.deliveryH) / CAP.buildHours,
+    build: 0, // Demo ve teslim siteleri Claude'da: toplantı girilince site hazır
   }
   // Kurucular önce en değerli işleri alır: toplantı + site; artanı aramaya
   let free = CAP.founders
@@ -180,13 +180,14 @@ function Plan({ goal, rates }: { goal: number; rates: Rates }) {
     { k: 'En iyi saatlerde arayarak açma oranını +10 puan', v: calls - callsWith({ ans: Math.min(0.95, rates.ans + 0.1) }) },
   ].sort((a, b) => b.v - a.v)
 
+  const fmt1s = (n: number) => n.toFixed(1).replace('.', ',').replace(',0', '')
   const tips: string[] = []
   if (team === 0) tips.push(`İkiniz yetiyorsunuz. Ekibe gerek yok; asıl iş her gün ~${Math.round(d.calls / 2)} aramayı aksatmadan yapmak.`)
-  else tips.push(`${team} kişilik ekip gerekiyor: ${[hire.call && `${hire.call} arayıcı`, hire.meet && `${hire.meet} toplantıcı (satış)`, hire.build && `${hire.build} site yapımcısı`].filter(Boolean).join(', ')}. Siz ikiniz ${fMeet >= 1.5 ? 'toplantılara ve kapanışa' : fMeet > 0 ? 'toplantılara' : 'aramaya'} odaklanın.`)
+  else tips.push(`${team} kişilik ekip gerekiyor: ${[hire.call && `${hire.call} arayıcı`, hire.meet && `${hire.meet} toplantıcı (satış)`].filter(Boolean).join(', ')}. Siz ikiniz ${fMeet >= 1.5 ? 'toplantılara ve kapanışa' : fMeet > 0 ? 'toplantılara' : 'aramaya'} odaklanın.`)
   if (hire.call) tips.push(`Bir toplantının size ortalama değeri ~${tl(meetValue)}. Arayıcıya toplantı başı bunun %10–15'i (~${tl(meetValue * 0.1)}–${tl(meetValue * 0.15)}) prim vermek kârlı kalır.`)
   tips.push(`Ayda ~${leadsMonth.toLocaleString('tr-TR')} yeni lead lazım, günde ~${Math.round(leadsMonth / CAP.workDays)}. Günlük lead görevi bu hızda çalışmalı.`)
   if (leadsMonth > 2500) tips.push('Bu tempo Ankara\'daki uygun işletmeleri birkaç ayda tüketir. İkinci şehir (uzaktan arama + toplantıyı online ya da yerel temsilci) gündeme gelmeli.')
-  if (d.sales >= 1) tips.push(`Günde ~${d.sales.toFixed(1).replace('.', ',')} satış teslimi demek. Site yapımı şablonlaşmalı, ürün yükleme işi ayrı birine geçmeli.`)
+  tips.push(`Demo ve teslim siteleri Claude'da: günde ~${fmt1s(d.meets)} demo, ~${fmt1s(d.sales)} teslim size zaman yemiyor. Sizin işiniz aramak ve kapatmak.`)
   tips.push(`En büyük kaldıraç: ${levers[0].k.toLowerCase()}. Ayda ~${Math.round(levers[0].v).toLocaleString('tr-TR')} arama tasarrufu.`)
 
   const fmt1 = (n: number) => n < 10 ? n.toFixed(1).replace('.', ',') : Math.round(n).toLocaleString('tr-TR')
@@ -214,16 +215,16 @@ function Plan({ goal, rates }: { goal: number; rates: Rates }) {
         <div className="item"><div className="time">09:45</div><div className="grow"><div className="t">Güne başlama</div><div className="s">Dünkü sonuçlar, bugünün hedefi: {fmt1(d.calls)} arama, {fmt1(d.meets)} toplantı</div></div></div>
         <div className="item"><div className="time">10:00</div><div className="grow"><div className="t">Arama bloğu 1 {callers > 1 ? `(${callers} arayıcı)` : ''}</div><div className="s">Kişi başı ~{am} arama, 13:00'e kadar · ~{fmt1(d.meets * 0.6)} toplantı çıkmalı</div></div></div>
         <div className="item"><div className="time">11:00</div><div className="grow"><div className="t">Toplantılar {hire.meet ? `(${hire.meet + Math.round(fMeet)} toplantıcı)` : '(siz)'}</div><div className="s">Kişi başı ~{fmt1(mPer)} toplantı: {slots(mPer)} · Demo siteler bir gün önceden hazır</div></div></div>
-        <div className="item"><div className="time">13:00</div><div className="grow"><div className="t">Öğle + demo hazırlığı</div><div className="s">Yarınki {fmt1(d.meets)} toplantının demo siteleri (~{Math.round(d.meets * CAP.demoH * 60)} dk iş)</div></div></div>
+        <div className="item"><div className="time">13:00</div><div className="grow"><div className="t">Öğle arası</div><div className="s">Yeni toplantıların demo siteleri Claude'da otomatik hazırlanıyor, sadece göz at</div></div></div>
         <div className="item"><div className="time">14:30</div><div className="grow"><div className="t">Arama bloğu 2</div><div className="s">Kişi başı ~{pm} arama · Önce "sonra ara" ve WhatsApp bekleyenler</div></div></div>
-        <div className="item"><div className="time">16:30</div><div className="grow"><div className="t">Teslim ve üretim</div><div className="s">~{fmt1(d.sales)} yeni satışın sitesi ve ürün yüklemesi ({Math.round(d.sales * CAP.deliveryH * 10) / 10} saat iş)</div></div></div>
+        <div className="item"><div className="time">16:30</div><div className="grow"><div className="t">Takip</div><div className="s">Düşünenleri ara, ~{fmt1(d.sales)} yeni satışın teslim sitesi Claude'da, müşteriye ilet</div></div></div>
         <div className="item"><div className="time">18:30</div><div className="grow"><div className="t">Kapanış</div><div className="s">Sonuçlar CRM'de, yarının ~{Math.round(leadsMonth / CAP.workDays)} lead'i hazır, düşünenlere takip</div></div></div>
       </div>
 
       <h2 className="section">Kaldıraçlar</h2>
       <div className="viz-card">
         <HBars rows={levers.map((l) => ({ k: l.k, v: Math.max(0, Math.round(l.v)) }))} fmt={(n) => `−${n.toLocaleString('tr-TR')} arama/ay`} empty="" />
-        <div className="faint" style={{ marginTop: 8, fontSize: 12 }}>Varsayımlar: arayıcı günde ~{CAP.callsPerCaller} arama (saatte 30, 4 saat net), toplantıcı günde {CAP.meetsPerCloser} toplantı, demo ~{CAP.demoH * 60} dk, teslim ~{CAP.deliveryH} saat, ayda {CAP.workDays} iş günü.</div>
+        <div className="faint" style={{ marginTop: 8, fontSize: 12 }}>Varsayımlar: arayıcı günde ~{CAP.callsPerCaller} arama (saatte 30, 4 saat net), toplantıcı günde {CAP.meetsPerCloser} toplantı, demo ve teslim siteleri Claude'da, ayda {CAP.workDays} iş günü.</div>
       </div>
     </>
   )
