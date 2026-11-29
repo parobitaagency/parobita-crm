@@ -4,7 +4,7 @@ Yeni bir Claude oturumu bu dosyayı okuyunca, hiçbir şey bilmeden kaldığı y
 Yapı, Claude'un hafıza sistemiyle aynı: **/profile → /preferences → /areas → /people**, en sonda teknik başvuru.
 Dil: Burak ile **Türkçe** konuş. Şifre, anahtar ya da token bu dosyada YOK. Nerede olduklarını "Gizli bilgiler" bölümü anlatıyor.
 
-Son güncelleme: 28 Kasım 2026, 17:50 (Europe/Istanbul)
+Son güncelleme: 29 Kasım 2026, 03:15 (Europe/Istanbul)
 
 ---
 
@@ -104,6 +104,7 @@ Son güncelleme: 28 Kasım 2026, 17:50 (Europe/Istanbul)
   - Eksik bilgi uyarısı (saat ya da yetkili adı yoksa).
   - Her toplantıda semt, mesafe ve ~dakika. Panelde 🧭 Yol tarifi (Google Maps) butonu.
 - **Satışlar:** Pano, ödemeler, 1M hedef çubuğu.
+- **🎭 Potansiyel (larp) modu** (Analiz, 29 Kas): Aylık hedef seçilir (100B/200B/300B/500B ya da elle). Sayfa, o hızda olsaydı görünecek haliyle dolar. Arama, toplantı ve satış sayıları gerçek oranlardan geriye doğru hesaplanıyor, az veri nedeniyle varsayımlarla yumuşatılıyor. Satış isimleri aranmamış gerçek lead'lerden geliyor. Veritabanına hiçbir şey yazmıyor.
 - **Analiz:** Dönem ve kişi seçimi, önceki döneme göre değişim, ciro ve aktivite grafikleri, satış listesi, niş/semt/paket/kişi kırılımı, huni, arama saati ısı haritası, açık hat, kayıp sebepleri, içgörüler.
 - **Bugün:**
   - Arama seansı başlat butonu, rakip kartı, istatistikler, bildirim aç/kapat.

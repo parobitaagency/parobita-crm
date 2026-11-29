@@ -535,3 +535,9 @@ body::after {
 .row-input .input { flex: 1; min-width: 0; }
 .row-input .chip { flex-shrink: 0; padding: 8px 12px; font-size: 13px; }
 .when, .when-days, .when-field, .pv { min-width: 0; max-width: 100%; }
+
+/* Larp (potansiyel) modu */
+.callout.larp { align-items: flex-start; }
+.callout.larp .grow { flex: 1; min-width: 0; }
+.larp-goals { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.larp-in { width: 110px; border: 1px solid var(--line-2); background: transparent; color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-variant-numeric: tabular-nums; }

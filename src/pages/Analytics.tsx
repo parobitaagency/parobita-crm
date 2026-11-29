@@ -125,17 +125,24 @@ function Heat({ cells, metric }: { cells: { calls: number; ans: number; meet: nu
   )
 }
 
-function Kpi({ k, v, prev, fmt, hint }: { k: string; v: number; prev?: number; fmt: (n: number) => string; hint?: string }) {
+function Kpi({ k, v, prev, fmt, hint, vs = 'önceki döneme göre' }: { k: string; v: number; prev?: number; fmt: (n: number) => string; hint?: string; vs?: string }) {
   const d = prev === undefined || prev === 0 ? null : Math.round(((v - prev) / prev) * 100)
   return (
     <div className="stat">
       <div className="k">{k}</div>
       <div className="v">{fmt(v)}</div>
-      {d !== null ? <div className={'delta ' + (d >= 0 ? 'up' : 'down')}>{d >= 0 ? '▲' : '▼'} %{Math.abs(d)} <span className="faint">önceki döneme göre</span></div>
+      {d !== null ? <div className={'delta ' + (d >= 0 ? 'up' : 'down')}>{d >= 0 ? '▲' : '▼'} %{Math.abs(d)} <span className="faint">{vs}</span></div>
         : hint ? <div className="delta faint">{hint}</div> : null}
     </div>
   )
 }
+
+/* ---------- Larp (potansiyel) modu ---------- */
+
+// Tohumlu rastgele: aynı hedef ve dönemde ekran her açılışta aynı görünsün
+function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+const GOALS = [100_000, 200_000, 300_000, 500_000]
+type PoolLead = { business_name: string; niche: string | null; district: string | null }
 
 /* ---------- Sayfa ---------- */
 
@@ -148,6 +155,15 @@ export default function Analytics() {
   const [who, setWho] = useState<string>('')
   const [dim, setDim] = useState<'nis' | 'semt' | 'paket' | 'kisi'>('nis')
   const [heatM, setHeatM] = useState<'ans' | 'meet' | 'calls'>('ans')
+  const [larp, setLarp] = useState(() => localStorage.getItem('pb-larp') === '1')
+  const [goal, setGoal] = useState(() => Number(localStorage.getItem('pb-larp-goal')) || 200_000)
+  const [pool, setPool] = useState<PoolLead[]>([])
+  useEffect(() => { localStorage.setItem('pb-larp', larp ? '1' : '0'); localStorage.setItem('pb-larp-goal', String(goal)) }, [larp, goal])
+  useEffect(() => {
+    if (!larp || pool.length) return
+    supabase.from('leads').select('business_name, niche, district').in('status', ['yeni', 'acmadi', 'sonra_ara', 'uzun_vade']).neq('source', 'test').limit(500)
+      .then(({ data }) => setPool((data ?? []) as PoolLead[]))
+  }, [larp]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { localStorage.setItem('pb-an-period', period) }, [period])
   useEffect(() => {
@@ -159,7 +175,8 @@ export default function Analytics() {
       .then(({ data }) => setMeets(((data ?? []) as unknown as AMeet[]).filter((m) => m.leads?.source !== 'test')))
   }, [])
 
-  const r = range(period)
+  const r0 = range(period)
+  const r: [Date, Date] = larp && period === 'bu_ay' ? [r0[0], new Date(r0[0].getFullYear(), r0[0].getMonth() + 1, 0, 23, 59)] : r0
   const span = r[1].getTime() - r[0].getTime()
   const prevR: [Date, Date] = period === 'tumu' ? [new Date(0), new Date(0)] : period === 'bu_ay' || period === 'gecen_ay'
     ? [new Date(r[0].getFullYear(), r[0].getMonth() - 1, 1), new Date(r[0].getFullYear(), r[0].getMonth() - 1, Math.min(new Date(r[1].getTime() - 1).getDate(), 31), 23, 59)]
@@ -184,8 +201,75 @@ export default function Analytics() {
     return { ds, cs, ms, cur: calc(r), prev: calc(prevR) }
   }, [deals, calls, meets, period, who]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { cur, prev, ds } = m
-  const hasPrev = period !== 'tumu'
+  const { ds } = m
+
+  // Gerçek oranlar (tüm zamanlar, seçili kişi). Veri az olduğu için makul bir başlangıç varsayımıyla yumuşatılıyor.
+  const rates = useMemo(() => {
+    const cs = m.cs, won = ds.filter((d) => d.stage === 'satis')
+    const ans = cs.filter((x) => x.outcome !== 'acmadi' && x.outcome !== 'gecersiz').length
+    const meet = cs.filter((x) => x.outcome === 'toplanti').length
+    const meetings = Math.max(meet, m.ms.length)
+    const rev = won.reduce((s, d) => s + Number(d.amount ?? 0), 0)
+    const pk: Record<string, number> = {}
+    won.forEach((d) => { const k = d.package && PACKAGES[d.package]?.price ? d.package : 'profesyonel'; pk[k] = (pk[k] ?? 0) + 1 })
+    // Başlangıç paketi de her müşteriye sunulduğu için karışıma küçük bir pay ekle
+    const mix = { baslangic: (pk.baslangic ?? 0) + 1, profesyonel: (pk.profesyonel ?? 0) + 1, kurumsal: (pk.kurumsal ?? 0) + 1 }
+    return {
+      ans: (ans + 5) / (cs.length + 10),
+      meet: (meet + 2) / (ans + 50),
+      close: (won.length + 2) / (meetings + 8),
+      avg: (rev + 2 * 12_000) / (won.length + 2),
+      mix, n: { calls: cs.length, meetings, won: won.length },
+    }
+  }, [m, ds])
+
+  // Hedefe göre tahmini dönem: aramalar, toplantılar, satışlar gerçek oranlarla geriye doğru hesaplanıyor
+  const fake = useMemo(() => {
+    if (!larp) return null
+    const rand = rng(goal + r[0].getTime() / DAY + (who ? who.length * 7 : 0))
+    const months = Math.max(0.25, (r[1].getTime() - r[0].getTime()) / (30.44 * DAY))
+    const target = goal * months
+    const nSales = Math.max(1, Math.round(target / rates.avg))
+    const nMeet = Math.ceil(nSales / rates.close)
+    const nAns = Math.ceil(nMeet / rates.meet)
+    const nCalls = Math.ceil(nAns / rates.ans)
+    // Çalışma günleri (Pzt–Cmt) ve saat ağırlıkları
+    const days: Date[] = []
+    for (let t = new Date(r[0]); t <= r[1]; t = new Date(t.getTime() + DAY)) { const d = new Date(t); d.setHours(0, 0, 0, 0); if (d.getDay() !== 0) days.push(d) }
+    if (!days.length) days.push(new Date(r[0]))
+    const HW = [0, 6, 9, 9, 3, 2, 7, 8, 7, 5, 3] // 09–19
+    const hw = HW.reduce((a, b) => a + b, 0)
+    const pickHour = () => { let x = rand() * hw; for (let i = 0; i < HW.length; i++) { x -= HW[i]; if (x <= 0) return 9 + i } return 14 }
+    const at = (d: Date, h = pickHour()) => new Date(d.getTime() + h * 3600000 + Math.floor(rand() * 60) * 60000).toISOString()
+    const users = who ? [who] : people.length ? people.map((p) => p.id) : ['x']
+    const callsF: ACall[] = []
+    for (let i = 0; i < nCalls; i++) {
+      const outcome = i < nMeet ? 'toplanti' : i < nAns ? ['red', 'red', 'sonra_ara', 'wp', 'uzun_vade'][Math.floor(rand() * 5)] : 'acmadi'
+      callsF.push({ user_id: users[i % users.length], outcome, called_at: at(days[Math.floor(rand() * days.length)]), leads: null })
+    }
+    callsF.sort((a, b) => a.called_at.localeCompare(b.called_at))
+    const mixT = rates.mix.baslangic + rates.mix.profesyonel + rates.mix.kurumsal
+    const pickPkg = () => { const x = rand() * mixT; return x < rates.mix.baslangic ? 'baslangic' : x < rates.mix.baslangic + rates.mix.profesyonel ? 'profesyonel' : 'kurumsal' }
+    const names = [...pool].sort(() => rand() - 0.5)
+    const won: ADeal[] = Array.from({ length: nSales }, (_, i) => {
+      const pkg = pickPkg(); const amount = PACKAGES[pkg].price
+      const closed = at(days[Math.min(days.length - 1, Math.floor((0.15 + 0.85 * rand()) * days.length))])
+      const l = names[i] ?? { business_name: `Örnek işletme ${i + 1}`, niche: null, district: null }
+      const paid = rand() < 0.7 ? amount : rand() < 0.5 ? amount / 2 : 0
+      const uid = users[i % users.length]
+      return { id: 'larp-' + i, stage: 'satis', package: pkg, amount, lost_reason: null, closed_at: closed, created_at: closed, owner_id: uid, caller_id: uid,
+        leads: { business_name: l.business_name, niche: l.niche, district: l.district, source: 'larp' }, payments: paid ? [{ amount: paid, paid_at: closed }] : [] }
+    })
+    const rev = won.reduce((s, d) => s + Number(d.amount), 0)
+    const paid = won.flatMap((d) => d.payments).reduce((s, p) => s + p.amount, 0)
+    const perDay = Math.ceil(nCalls / days.length / users.length)
+    return { won, lost: [] as ADeal[], rev, paid, calls: callsF, ans: nAns, meet: nMeet, avg: rev / won.length, perDay, nDays: days.length, nUsers: users.length }
+  }, [larp, goal, rates, pool, period, who, people]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cur = fake ?? m.cur
+  const prev = fake ? m.cur : m.prev
+  const hasPrev = fake ? true : period !== 'tumu'
+  const vs = fake ? 'şu anki gerçeğe göre' : undefined
 
   // Zaman serisi: ≤ 45 gün günlük, ≤ 200 gün haftalık, üstü aylık
   const series = useMemo(() => {
@@ -253,7 +337,7 @@ export default function Analytics() {
 
   // Ay sonu tahmini
   const now = new Date(); const dim0 = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-  const forecast = period === 'bu_ay' && now.getDate() > 2 ? Math.round((cur.rev / now.getDate()) * dim0) : null
+  const forecast = !fake && period === 'bu_ay' && now.getDate() > 2 ? Math.round((cur.rev / now.getDate()) * dim0) : null
 
   // İçgörüler
   const insights: string[] = []
@@ -282,15 +366,37 @@ export default function Analytics() {
           <option value="">Herkes</option>
           {people.map((p) => <option key={p.id} value={p.id}>{p.full_name.split(' ')[0]}</option>)}
         </select>
+        <button className={'tab' + (larp ? ' on' : '')} onClick={() => setLarp(!larp)} title="Hedefe göre potansiyel görünümü">🎭 Potansiyel</button>
       </div>
 
+      {fake && (
+        <div className="callout neutral larp">
+          <div className="ic">🎭</div>
+          <div className="grow">
+            <div className="larp-goals">
+              <span className="muted">Aylık hedef</span>
+              {GOALS.map((g) => <button key={g} className={'chip' + (goal === g ? ' on' : '')} onClick={() => setGoal(g)}>{short(g)} ₺</button>)}
+              <input className="larp-in" inputMode="numeric" value={goal.toLocaleString('tr-TR')} onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '')); if (n) setGoal(Math.min(n, 10_000_000)) }} />
+            </div>
+            <div style={{ marginTop: 8 }}>
+              Bu ekran <b>{tl(goal)}/ay</b> hızında böyle görünürdü: {fake.calls.length} arama → {fake.meet} toplantı → {fake.won.length} satış.
+              {' '}Günde <b>kişi başı ~{fake.perDay} arama</b> ({fake.nDays} iş günü, {fake.nUsers} kişi).
+            </div>
+            <div className="faint" style={{ marginTop: 4, fontSize: 13 }}>
+              Sizin oranlarınızla: aramaların %{Math.round(rates.ans * 100)}'i açıyor, açanların %{Math.round(rates.meet * 1000) / 10}'i toplantı, toplantıların %{Math.round(rates.close * 100)}'i satış, ortalama satış {tl(rates.avg)}.
+              {' '}({rates.n.calls} arama, {rates.n.meetings} toplantı, {rates.n.won} satıştan; veri az olduğu için makul varsayımlarla yumuşatıldı.) Satış listesindeki isimler aranmamış gerçek lead'lerden.
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="stats stats-6">
-        <Kpi k="Ciro" v={cur.rev} prev={hasPrev ? prev.rev : undefined} fmt={tl} hint={forecast ? `Ay sonu tahmini ${tl(forecast)}` : undefined} />
-        <Kpi k="Satış" v={cur.won.length} prev={hasPrev ? prev.won.length : undefined} fmt={String} />
-        <Kpi k="Ortalama satış" v={cur.avg} prev={hasPrev ? prev.avg : undefined} fmt={tl} />
-        <Kpi k="Tahsilat" v={cur.paid} prev={hasPrev ? prev.paid : undefined} fmt={tl} />
-        <Kpi k="Arama" v={cur.calls.length} prev={hasPrev ? prev.calls.length : undefined} fmt={String} />
-        <Kpi k="Toplantı" v={cur.meet} prev={hasPrev ? prev.meet : undefined} fmt={String} />
+        <Kpi k="Ciro" v={cur.rev} prev={hasPrev ? prev.rev : undefined} fmt={tl} vs={vs} hint={forecast ? `Ay sonu tahmini ${tl(forecast)}` : undefined} />
+        <Kpi k="Satış" v={cur.won.length} prev={hasPrev ? prev.won.length : undefined} fmt={String} vs={vs} />
+        <Kpi k="Ortalama satış" v={cur.avg} prev={hasPrev ? prev.avg : undefined} fmt={tl} vs={vs} />
+        <Kpi k="Tahsilat" v={cur.paid} prev={hasPrev ? prev.paid : undefined} fmt={tl} vs={vs} />
+        <Kpi k="Arama" v={cur.calls.length} prev={hasPrev ? prev.calls.length : undefined} fmt={String} vs={vs} />
+        <Kpi k="Toplantı" v={cur.meet} prev={hasPrev ? prev.meet : undefined} fmt={String} vs={vs} />
       </div>
 
       {insights.length > 0 && (
