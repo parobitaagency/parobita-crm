@@ -117,10 +117,11 @@ if @online == "" {
         @pId = "{@nId}"
     }
 }
-// ---- Sesli soru-cevap ----
+// ---- Sesli soru-cevap (serbest cümle) ----
 @outcome = ""
 @when = ""
 @contact = ""
+@full = ""
 @stopAfter = "0"
 if @pId != "" {
     @ok = "0"
@@ -130,95 +131,70 @@ if @pId != "" {
             @outcome = ""
             @when = ""
             @contact = ""
-            @label = ""
+            @say = ""
             speak(@soru, true, "tr-TR")
             @heard = listen("After Pause", "tr-TR")
-            if @heard contains "yanlış" { @outcome = "gecersiz" }
-            if @heard contains "geçersiz" { @outcome = "gecersiz" }
-            if @heard contains "kapalı" { @outcome = "gecersiz" }
-            if @heard contains "kullanılmıyor" { @outcome = "gecersiz" }
-            if @outcome == "" {
-                if @heard contains "toplant" { @outcome = "toplanti" }
-                if @heard contains "randevu" { @outcome = "toplanti" }
-            }
-            if @outcome == "" {
-                if @heard contains "whatsapp" { @outcome = "wp" }
-                if @heard contains "vatsap" { @outcome = "wp" }
-                if @heard contains "mesaj" { @outcome = "wp" }
-                if @heard contains "bilgi" { @outcome = "wp" }
-            }
-            if @outcome == "" {
-                if @heard contains "uzun" { @outcome = "uzun_vade" }
-                if @heard contains "ileri" { @outcome = "uzun_vade" }
-                if @heard contains "ilerde" { @outcome = "uzun_vade" }
-            }
-            if @outcome == "" {
-                if @heard contains "sonra" { @outcome = "sonra_ara" }
-                if @heard contains "tekrar" { @outcome = "sonra_ara" }
-                if @heard contains "meşgul" { @outcome = "sonra_ara" }
-            }
-            if @outcome == "" {
-                if @heard contains "açmadı" { @outcome = "acmadi" }
-                if @heard contains "açmıyor" { @outcome = "acmadi" }
-                if @heard contains "cevap" { @outcome = "acmadi" }
-                if @heard contains "ulaşamadım" { @outcome = "acmadi" }
-            }
-            if @outcome == "" {
-                if @heard contains "red" { @outcome = "red" }
-                if @heard contains "ret" { @outcome = "red" }
-                if @heard contains "istemiyor" { @outcome = "red" }
-                if @heard contains "ilgilenmiyor" { @outcome = "red" }
-                if @heard contains "olumsuz" { @outcome = "red" }
-            }
-
-            if @outcome == "" {
-                @soru = "Anlamadım. Toplantı, WhatsApp, sonra ara, uzun vade, açmadı, red ya da yanlış numara de."
-            } else {
-                @label = @outcome
-                if @outcome == "toplanti" {
+            @full = "{@heard}"
+            if @online != "" {
+                const vr = jsonRequest("{base}/sc_voice", "POST", {"t": "{tok}", "s": "{@full}"}, {"apikey": "{key}", "Content-Type": "application/json"})
+                @v = getDictionary(vr)
+                @outcome = "{@v['outcome']}"
+                @needDay = "{@v['need_day']}"
+                if @needDay == "1" {
                     speak("Hangi gün, saat kaçta?", true, "tr-TR")
-                    @when = listen("After Pause", "tr-TR")
-                    speak("Yetkilinin adı?", true, "tr-TR")
-                    @cRaw = listen("After Pause", "tr-TR")
-                    @contact = "{@cRaw}"
-                    if @cRaw contains "bilmiyorum" { @contact = "" }
-                    if @cRaw contains "yok" { @contact = "" }
-                    @label = "Toplantı"
+                    @dayAns = listen("After Pause", "tr-TR")
+                    @full = "{@heard}. {@dayAns}"
+                    const vr2 = jsonRequest("{base}/sc_voice", "POST", {"t": "{tok}", "s": "{@full}"}, {"apikey": "{key}", "Content-Type": "application/json"})
+                    @v = getDictionary(vr2)
                 }
-                if @outcome == "sonra_ara" {
-                    speak("Ne zaman tekrar arayalım?", true, "tr-TR")
-                    @when = listen("After Pause", "tr-TR")
-                    @label = "Sonra ara"
-                }
-                if @outcome == "wp" {
-                    @when = "+2d"
-                    @label = "WhatsApp'tan bilgi, iki gün sonra tekrar ara"
-                }
-                if @outcome == "uzun_vade" {
-                    @when = "+3m"
-                    @label = "Uzun vade, üç ay sonra"
-                }
-                if @outcome == "acmadi" { @label = "Açmadı" }
-                if @outcome == "red" { @label = "Red" }
-                if @outcome == "gecersiz" { @label = "Yanlış numara" }
-
-                @whenSay = ""
-                if @when != "" {
-                    @whenSay = ", {@when}"
-                    if @online != "" {
-                        const wr = jsonRequest("{base}/sc_when", "POST", {"t": "{tok}", "s": "{@when}"}, {"apikey": "{key}", "Content-Type": "application/json"})
-                        @wd = getDictionary(wr)
-                        @wLabel = "{@wd['label']}"
-                        @wIso = "{@wd['iso']}"
-                        if @wLabel != "" {
-                            @whenSay = ", {@wLabel}"
-                            @when = "{@wIso}"
-                        }
+                @when = "{@v['iso']}"
+                @contact = "{@v['contact']}"
+                @say = "{@v['say']}"
+                if @outcome == "toplanti" {
+                    if @contact == "" {
+                        speak("Yetkilinin adı?", true, "tr-TR")
+                        @cAns = listen("After Pause", "tr-TR")
+                        @contact = "{@cAns}"
+                        if @cAns contains "bilmiyorum" { @contact = "" }
+                        if @cAns contains "yok" { @contact = "" }
+                        if @cAns contains "bilinmiyor" { @contact = "" }
+                        if @contact != "" { @say = "{@say}, yetkili {@contact}" }
                     }
                 }
-                @kimSay = ""
-                if @contact != "" { @kimSay = ", yetkili {@contact}" }
-                speak("{@label}{@whenSay}{@kimSay}. Doğru mu?", true, "tr-TR")
+            } else {
+                // İnternetsiz: cümle kaydedilir, sonuç Wi-Fi'de sunucuda çıkarılır. Toplantıda gün yoksa sor.
+                @outcome = "?"
+                @say = "Not aldım: {@full}"
+                @isMeet = "0"
+                if @heard contains "toplant" { @isMeet = "1" }
+                if @heard contains "randevu" { @isMeet = "1" }
+                if @heard contains "gelin" { @isMeet = "1" }
+                if @heard contains "gel dedi" { @isMeet = "1" }
+                if @isMeet == "1" {
+                    @hasDay = "0"
+                    if @heard contains "bugün" { @hasDay = "1" }
+                    if @heard contains "yarın" { @hasDay = "1" }
+                    if @heard contains "pazartesi" { @hasDay = "1" }
+                    if @heard contains "salı" { @hasDay = "1" }
+                    if @heard contains "çarşamba" { @hasDay = "1" }
+                    if @heard contains "perşembe" { @hasDay = "1" }
+                    if @heard contains "cuma" { @hasDay = "1" }
+                    if @heard contains "pazar" { @hasDay = "1" }
+                    if @heard contains "haftaya" { @hasDay = "1" }
+                    if @heard contains "gün sonra" { @hasDay = "1" }
+                    if @hasDay == "0" {
+                        speak("Hangi gün, saat kaçta?", true, "tr-TR")
+                        @dayAns2 = listen("After Pause", "tr-TR")
+                        @full = "{@heard}. {@dayAns2}"
+                        @say = "Not aldım: {@full}"
+                    }
+                }
+            }
+
+            if @outcome == "" {
+                @soru = "Anlayamadım. Bir daha, kısaca söyler misin?"
+            } else {
+                speak("{@say}. Doğru mu?", true, "tr-TR")
                 @yes = listen("After Pause", "tr-TR")
                 if @yes contains "evet" { @ok = "1" }
                 if @yes contains "doğru" { @ok = "1" }
@@ -231,6 +207,7 @@ if @pId != "" {
                 if @yes contains "mola" { @stopAfter = "1" }
                 if @yes contains "değil" { @ok = "0" }
                 if @yes contains "yanlış" { @ok = "0" }
+                if @yes contains "hayır" { @ok = "0" }
                 if @ok == "0" {
                     @soru = "Tamam, baştan. {@pName} nasıl geçti?"
                 }
@@ -246,14 +223,13 @@ if @pId != "" {
     if @online == "" {
         @now = currentDate()
         @called = formatDate(@now, "Custom", "yyyy-MM-dd'T'HH:mm:ssZZZZZ")
-        @cClean = replaceText("¦", " ", "{@contact}")
-        @wClean = replaceText("¦", " ", "{@when}")
-        @resultLine = "{@pId}¦{@outcome}¦{@wClean}¦{@cClean}¦{@pId}-{@called}¦{@called}"
+        @nClean = replaceText("¦", " ", "{@full}")
+        @nOne = replaceText("\n", " ", "{@nClean}")
+        @resultLine = "{@pId}¦¦¦¦{@pId}-{@called}¦{@called}¦{@nOne}"
         appendToFile("Parobita/sonuclar.txt", @resultLine)
     } else {
-        const saved = jsonRequest("{base}/sc_result", "POST", {"t": "{tok}", "lead": "{@pId}", "outcome": "{@outcome}", "at_time": "{@when}", "contact": "{@contact}"}, {"apikey": "{key}", "Content-Type": "application/json"})
+        const saved = jsonRequest("{base}/sc_result", "POST", {"t": "{tok}", "lead": "{@pId}", "outcome": "{@outcome}", "at_time": "{@when}", "contact": "{@contact}", "note": "🎙 {@full}"}, {"apikey": "{key}", "Content-Type": "application/json"})
         @res = getDictionary(saved)
-        @mDone = "{@res['marathon_done']}"
     }
     @sifir = "0"
     saveFile("Parobita/sesli_bekleyen.txt", @sifir, true)
