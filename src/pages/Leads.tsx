@@ -55,7 +55,7 @@ export default function Leads() {
   const mineView = who === me?.id
   // Arama seansı (kısayol) bu sıralama ve filtrelerle arasın
   useEffect(() => {
-    if (!mineView || !me) return
+    if (!me) return // "Herkes" görünümünde de kaydet: kısayol zaten sadece kişinin kendi lead'lerini arar
     const prefs: Record<string, unknown> = { sort: sort === 'konum' ? 'yakin' : sort === 'varsayilan' ? 'liste' : sort }
     if (niche) prefs.niche = niche
     if (district) prefs.district = district
@@ -63,7 +63,7 @@ export default function Leads() {
     if (callable.length) prefs.statuses = callable
     if (sort === 'konum' && here) { prefs.olat = here.lat; prefs.olng = here.lng }
     supabase.from('profiles').update({ call_prefs: prefs }).eq('id', me.id).then(() => {})
-  }, [mineView, me, sort, niche, district, statuses, here])
+  }, [me, sort, niche, district, statuses, here])
   useEffect(() => {
     localStorage.setItem('pb-lf-st', JSON.stringify(statuses)); localStorage.setItem('pb-lf-dist', JSON.stringify(district))
     localStorage.setItem('pb-lf-date', JSON.stringify(dateF)); localStorage.setItem('pb-lf-sort', JSON.stringify(sort))
