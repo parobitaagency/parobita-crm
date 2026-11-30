@@ -161,7 +161,7 @@ Son güncelleme: 30 Kasım 2026, 16:50 (Europe/Istanbul)
 10. **Widget:** Scriptable kurulumu Burak'ta (parametre ve "Open URL" ayarı). Widget altındaki "Scriptable" yazısı ancak iOS ana ekranında "Büyük simgeler" seçilirse kalkıyor.
 
 ### Bilinen sınırlar (tekrar uğraşma)
-- CRM'deki butondan kısayol açılınca **Kestirmeler uygulaması her zaman tam ekran açılıyor**. (30 Kas) Parobita Ara'dan `returnToHomescreen()` KALDIRILDI: ana ekrandan çalışan kısayolun menüsü arama ekranının üstüne çıkıp hoparlör vb. tuşları kapatıyordu; Kestirmeler içinde kalınca menü görüşme bitince görünüyor (Burak: "eskiden böyleydi, daha güzeldi").
+- CRM'deki butondan kısayol açılınca **Kestirmeler uygulaması her zaman tam ekran açılıyor**. Kısayol hazırlığı bitince ana ekrana dönüyor.
 - iOS, kısayoldan ana ekrana eklenmiş web uygulamasına **geri dönmeye izin vermiyor**. Link açılırsa Safari'de açılır.
 - Menü dışına dokunmak kısayolu öldürüyor. Bunun telafisi: sonucu girilmemiş arama bir dahaki açılışta "🔁 Tekrar ara / sonuç seç" olarak geliyor, maraton da sunucu tarafında takip ediliyor.
 - Kısayol başka bir kısayolu çalıştırırsa iOS her seferinde izin soruyor. Bu yüzden senkron mantığı Parobita Ara'nın içine gömüldü.
