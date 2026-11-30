@@ -1,0 +1,13 @@
+#include 'actions/text'
+
+
+// Eller serbest ön testi: telefon kilitliyken, internetsizken ve kablolu kulaklıkla
+// sesli soru-cevap çalışıyor mu?
+speak("Nasıl geçti? Toplantı, WhatsApp, sonra ara, açmadı, red ya da geçersiz de.", true, "tr-TR")
+@cevap = listen(language: "tr-TR")
+speak("Anladığım: {@cevap}. Doğru mu?", true, "tr-TR")
+@onay = listen(language: "tr-TR")
+speak("Onay cevabın: {@onay}. Hangi gün ve saat?", true, "tr-TR")
+@zaman = listen(language: "tr-TR")
+speak("Anladığım zaman: {@zaman}. Test bitti.", true, "tr-TR")
+alert("Sonuç: {@cevap}\nOnay: {@onay}\nZaman: {@zaman}", "Ses testi")
