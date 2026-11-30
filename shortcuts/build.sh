@@ -9,7 +9,7 @@ mkdir -p out
 for who in burak korhan; do
   var="SHORTCUT_TOKEN_${who^^}"; tok="${!var}"
   [ -z "$tok" ] && { echo "$var yok"; exit 1; }
-  for n in ara senkron kontrol; do
+  for n in ara senkron kontrol sesli; do
     sed "s/__SHORTCUT_TOKEN__/$tok/" $n.cherri > /tmp/${n}_$who.cherri
     cp -r actions /tmp/ 2>/dev/null || true
     (cd /tmp && $CHERRI ${n}_$who.cherri --skip-sign >/dev/null)

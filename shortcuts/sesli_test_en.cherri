@@ -1,0 +1,15 @@
+#include 'actions/text'
+#include 'actions/calendar'
+
+// Eller serbest ön testi (Burak, İngilizce, internetsiz):
+// kilitli ekran + kablolu kulaklık + uçak modunda sesli soru-cevap ve tarih çözme çalışıyor mu?
+speak("How did it go? Say meeting, WhatsApp, call back, no answer, rejected, or invalid.", true, "en-US")
+@answer = listen("After Pause", "en-US")
+speak("I heard: {@answer}. Is that right?", true, "en-US")
+@confirm = listen("After Pause", "en-US")
+speak("You said: {@confirm}. When is the meeting?", true, "en-US")
+@whenText = listen("After Pause", "en-US")
+@dates = getDates(@whenText)
+@nice = formatDate(@dates, "Custom", "EEEE d MMMM, HH:mm")
+speak("Meeting on {@nice}. Test finished.", true, "en-US")
+alert("Answer: {@answer}\nConfirm: {@confirm}\nWhen: {@whenText}\nParsed: {@nice}", "Voice test")

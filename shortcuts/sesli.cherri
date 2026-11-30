@@ -1,0 +1,274 @@
+#include 'actions/web'
+#include 'actions/contacts'
+#include 'actions/network'
+#include 'actions/documents'
+#include 'actions/text'
+#include 'actions/calendar'
+
+#define name Parobita Sesli
+#define color green
+#define glyph microphone
+
+// ELLER SERBEST: her tur Siri ile başlar ("Parobita sesli").
+// 1) Son aramanın sonucu sesli sorulur, tekrar edilir, "evet" ile kaydedilir.
+// 2) Sıradaki işletme aranır ve kısayol biter. Görüşme bitince tekrar "Parobita sesli".
+// İnternet yoksa telefondaki listeden çalışır; sonuçlar Wi-Fi'de gönderilir.
+
+const base = "https://lzxkowlecpiwvbwrjqxs.supabase.co/rest/v1/rpc"
+const key = "sb_publishable_-cMxpW6ET4taE0in1oE7iw_sDDVtR4m"
+const tok = "__SHORTCUT_TOKEN__"
+
+@idx: number
+@total: number
+@hour: number
+
+createFolder("Parobita")
+@ipRaw = isOnline()
+@online = "{@ipRaw}"
+
+// ---- Bekleyen arama var mı? ----
+@pName = ""
+@pId = ""
+@lines = ""
+if @online == "" {
+    @listFile = getFile("Parobita/liste.txt", nil, false)
+    @listTxt = "{@listFile}"
+    if @listTxt == "" {
+        speak("Telefonda kayıtlı liste yok. Bir kere Wi-Fi'ye bağlanıp Parobita Senkron'u çalıştır.", true, "tr-TR")
+        stop()
+    }
+    @lines = splitText(@listTxt)
+    @total = count(@lines)
+    @idxFile = getFile("Parobita/sira.txt", nil, false)
+    @idxTxt = "{@idxFile}"
+    @idx = @idxTxt.number
+    @bFile = getFile("Parobita/sesli_bekleyen.txt", nil, false)
+    @bekleyen = "{@bFile}"
+    if @bekleyen == "1" {
+        if @idx > 0 {
+            @pLine = getListItem(@lines, @idx)
+            @pParts = splitText("{@pLine}", "¦")
+            @pId = getListItem(@pParts, 1)
+            @pName = getListItem(@pParts, 2)
+        }
+    }
+} else {
+    // önce internetsiz kalan sonuçları gönder
+    @syncFile = getFile("Parobita/sonuclar.txt", nil, false)
+    @syncPending = "{@syncFile}"
+    @syncTrim = trimWhitespace(@syncPending)
+    if @syncTrim != "" {
+        const syncRes = jsonRequest("{base}/sc_sync", "POST", {"t": "{tok}", "results": "{@syncPending}"}, {"apikey": "{key}", "Content-Type": "application/json"})
+        @sd = getDictionary(syncRes)
+        @sTxt = "{@sd['leads_txt']}"
+        @sHdr = "{@sd['header']}"
+        saveFile("Parobita/liste.txt", @sTxt, true)
+        saveFile("Parobita/baslik.txt", @sHdr, true)
+        @sZero = "0"
+        saveFile("Parobita/sira.txt", @sZero, true)
+        @sEmpty = " "
+        saveFile("Parobita/sonuclar.txt", @sEmpty, true)
+    }
+    const nx = jsonRequest("{base}/sc_next", "POST", {"t": "{tok}"}, {"apikey": "{key}", "Content-Type": "application/json"})
+    @lead = getDictionary(nx)
+    @nPending = "{@lead['pending']}"
+    @nName = "{@lead['name']}"
+    @nPhone = "{@lead['phone']}"
+    @nId = "{@lead['id']}"
+    if @nPending == "1" {
+        @pName = "{@nName}"
+        @pId = "{@nId}"
+    }
+}
+// ---- Sesli soru-cevap ----
+@outcome = ""
+@when = ""
+@contact = ""
+@stopAfter = "0"
+if @pId != "" {
+    @ok = "0"
+    @soru = "{@pName} nasıl geçti?"
+    repeat k for 3 {
+        if @ok == "0" {
+            @outcome = ""
+            @when = ""
+            @contact = ""
+            @label = ""
+            speak(@soru, true, "tr-TR")
+            @heard = listen("After Pause", "tr-TR")
+            if @heard contains "yanlış" { @outcome = "gecersiz" }
+            if @heard contains "geçersiz" { @outcome = "gecersiz" }
+            if @heard contains "kapalı" { @outcome = "gecersiz" }
+            if @heard contains "kullanılmıyor" { @outcome = "gecersiz" }
+            if @outcome == "" {
+                if @heard contains "toplant" { @outcome = "toplanti" }
+                if @heard contains "randevu" { @outcome = "toplanti" }
+            }
+            if @outcome == "" {
+                if @heard contains "whatsapp" { @outcome = "wp" }
+                if @heard contains "vatsap" { @outcome = "wp" }
+                if @heard contains "mesaj" { @outcome = "wp" }
+                if @heard contains "bilgi" { @outcome = "wp" }
+            }
+            if @outcome == "" {
+                if @heard contains "uzun" { @outcome = "uzun_vade" }
+                if @heard contains "ileri" { @outcome = "uzun_vade" }
+                if @heard contains "ilerde" { @outcome = "uzun_vade" }
+            }
+            if @outcome == "" {
+                if @heard contains "sonra" { @outcome = "sonra_ara" }
+                if @heard contains "tekrar" { @outcome = "sonra_ara" }
+                if @heard contains "meşgul" { @outcome = "sonra_ara" }
+            }
+            if @outcome == "" {
+                if @heard contains "açmadı" { @outcome = "acmadi" }
+                if @heard contains "açmıyor" { @outcome = "acmadi" }
+                if @heard contains "cevap" { @outcome = "acmadi" }
+                if @heard contains "ulaşamadım" { @outcome = "acmadi" }
+            }
+            if @outcome == "" {
+                if @heard contains "red" { @outcome = "red" }
+                if @heard contains "ret" { @outcome = "red" }
+                if @heard contains "istemiyor" { @outcome = "red" }
+                if @heard contains "ilgilenmiyor" { @outcome = "red" }
+                if @heard contains "olumsuz" { @outcome = "red" }
+            }
+
+            if @outcome == "" {
+                @soru = "Anlamadım. Toplantı, WhatsApp, sonra ara, uzun vade, açmadı, red ya da yanlış numara de."
+            } else {
+                @label = @outcome
+                if @outcome == "toplanti" {
+                    speak("Hangi gün, saat kaçta?", true, "tr-TR")
+                    @when = listen("After Pause", "tr-TR")
+                    speak("Yetkilinin adı?", true, "tr-TR")
+                    @cRaw = listen("After Pause", "tr-TR")
+                    @contact = "{@cRaw}"
+                    if @cRaw contains "bilmiyorum" { @contact = "" }
+                    if @cRaw contains "yok" { @contact = "" }
+                    @label = "Toplantı"
+                }
+                if @outcome == "sonra_ara" {
+                    speak("Ne zaman tekrar arayalım?", true, "tr-TR")
+                    @when = listen("After Pause", "tr-TR")
+                    @label = "Sonra ara"
+                }
+                if @outcome == "wp" {
+                    @when = "+2d"
+                    @label = "WhatsApp'tan bilgi, iki gün sonra tekrar ara"
+                }
+                if @outcome == "uzun_vade" {
+                    @when = "+3m"
+                    @label = "Uzun vade, üç ay sonra"
+                }
+                if @outcome == "acmadi" { @label = "Açmadı" }
+                if @outcome == "red" { @label = "Red" }
+                if @outcome == "gecersiz" { @label = "Yanlış numara" }
+
+                @whenSay = ""
+                if @when != "" {
+                    @whenSay = ", {@when}"
+                    if @online != "" {
+                        const wr = jsonRequest("{base}/sc_when", "POST", {"t": "{tok}", "s": "{@when}"}, {"apikey": "{key}", "Content-Type": "application/json"})
+                        @wd = getDictionary(wr)
+                        @wLabel = "{@wd['label']}"
+                        @wIso = "{@wd['iso']}"
+                        if @wLabel != "" {
+                            @whenSay = ", {@wLabel}"
+                            @when = "{@wIso}"
+                        }
+                    }
+                }
+                @kimSay = ""
+                if @contact != "" { @kimSay = ", yetkili {@contact}" }
+                speak("{@label}{@whenSay}{@kimSay}. Doğru mu?", true, "tr-TR")
+                @yes = listen("After Pause", "tr-TR")
+                if @yes contains "evet" { @ok = "1" }
+                if @yes contains "doğru" { @ok = "1" }
+                if @yes contains "tamam" { @ok = "1" }
+                if @yes contains "aynen" { @ok = "1" }
+                if @yes contains "olur" { @ok = "1" }
+                if @yes contains "dur" { @stopAfter = "1" }
+                if @yes contains "bitir" { @stopAfter = "1" }
+                if @yes contains "yeter" { @stopAfter = "1" }
+                if @yes contains "mola" { @stopAfter = "1" }
+                if @yes contains "değil" { @ok = "0" }
+                if @yes contains "yanlış" { @ok = "0" }
+                if @ok == "0" {
+                    @soru = "Tamam, baştan. {@pName} nasıl geçti?"
+                }
+            }
+        }
+    }
+    if @ok == "0" {
+        speak("Kaydedemedim. Sonucu ekrandan ya da CRM'den gir.", true, "tr-TR")
+        stop()
+    }
+
+    // ---- Kaydet ----
+    if @online == "" {
+        @now = currentDate()
+        @called = formatDate(@now, "Custom", "yyyy-MM-dd'T'HH:mm:ssZZZZZ")
+        @cClean = replaceText("¦", " ", "{@contact}")
+        @wClean = replaceText("¦", " ", "{@when}")
+        @resultLine = "{@pId}¦{@outcome}¦{@wClean}¦{@cClean}¦{@pId}-{@called}¦{@called}"
+        appendToFile("Parobita/sonuclar.txt", @resultLine)
+    } else {
+        const saved = jsonRequest("{base}/sc_result", "POST", {"t": "{tok}", "lead": "{@pId}", "outcome": "{@outcome}", "at_time": "{@when}", "contact": "{@contact}"}, {"apikey": "{key}", "Content-Type": "application/json"})
+        @res = getDictionary(saved)
+        @mDone = "{@res['marathon_done']}"
+    }
+    @sifir = "0"
+    saveFile("Parobita/sesli_bekleyen.txt", @sifir, true)
+    if @stopAfter == "1" {
+        speak("Kaydedildi. Seans bitti, iyi iş.", true, "tr-TR")
+        stop()
+    }
+}
+
+// ---- Sıradakini ara ----
+@nowH = currentDate()
+@hourTxt = formatDate(@nowH, "Custom", "H")
+@hour = @hourTxt.number
+if @hour < 9 {
+    speak("Mesai dışı. Sabah dokuzdan sonra devam.", true, "tr-TR")
+    stop()
+}
+if @hour >= 21 {
+    speak("Saat dokuzu geçti, bugünlük bu kadar.", true, "tr-TR")
+    stop()
+}
+@bir = "1"
+if @online == "" {
+    @idx += 1
+    if @idx > @total {
+        speak("Telefondaki liste bitti. Wi-Fi'ye bağlanınca sonuçlar gönderilir.", true, "tr-TR")
+        stop()
+    }
+    @line = getListItem(@lines, @idx)
+    @parts = splitText("{@line}", "¦")
+    @qName = getListItem(@parts, 2)
+    @qPhone = getListItem(@parts, 3)
+    @idxOut = "{@idx}"
+    saveFile("Parobita/sira.txt", @idxOut, true)
+    saveFile("Parobita/sesli_bekleyen.txt", @bir, true)
+    speak("Sıradaki {@qName}. Arıyorum.", true, "tr-TR")
+    @qNumbers = getPhoneNumbers("{@qPhone}")
+    call(@qNumbers)
+} else {
+    @rName = "{@nName}"
+    @rPhone = "{@nPhone}"
+    if @pId != "" {
+        const nx2 = jsonRequest("{base}/sc_next", "POST", {"t": "{tok}"}, {"apikey": "{key}", "Content-Type": "application/json"})
+        @lead2 = getDictionary(nx2)
+        @rName = "{@lead2['name']}"
+        @rPhone = "{@lead2['phone']}"
+    }
+    if @rPhone == "" {
+        speak("{@rName}", true, "tr-TR")
+        stop()
+    }
+    speak("Sıradaki {@rName}. Arıyorum.", true, "tr-TR")
+    @rNumbers = getPhoneNumbers(@rPhone)
+    call(@rNumbers)
+}
