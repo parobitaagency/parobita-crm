@@ -1,13 +1,15 @@
 #include 'actions/text'
 
-
-// Eller serbest ön testi: telefon kilitliyken, internetsizken ve kablolu kulaklıkla
-// sesli soru-cevap çalışıyor mu?
-speak("Nasıl geçti? Toplantı, WhatsApp, sonra ara, açmadı, red ya da geçersiz de.", true, "tr-TR")
-@cevap = listen(language: "tr-TR")
-speak("Anladığım: {@cevap}. Doğru mu?", true, "tr-TR")
-@onay = listen(language: "tr-TR")
-speak("Onay cevabın: {@onay}. Hangi gün ve saat?", true, "tr-TR")
-@zaman = listen(language: "tr-TR")
-speak("Anladığım zaman: {@zaman}. Test bitti.", true, "tr-TR")
-alert("Sonuç: {@cevap}\nOnay: {@onay}\nZaman: {@zaman}", "Ses testi")
+// Eller serbest ön testi: önce Türkçe, sonra İngilizce.
+// Uçak modu açık, kulaklık takılı, telefon kilitliyken dene.
+speak("Türkçe test. Nasıl geçti?", true, "tr-TR")
+@tr1 = listen("After Pause", "tr-TR")
+speak("Anladığım: {@tr1}. Hangi gün ve saat?", true, "tr-TR")
+@tr2 = listen("After Pause", "tr-TR")
+speak("Anladığım: {@tr2}.", true, "tr-TR")
+speak("English test. How did it go?", true, "en-US")
+@en1 = listen("After Pause", "en-US")
+speak("I heard: {@en1}. Which day and time?", true, "en-US")
+@en2 = listen("After Pause", "en-US")
+speak("I heard: {@en2}. Test finished.", true, "en-US")
+alert("TR: {@tr1} / {@tr2}\nEN: {@en1} / {@en2}", "Ses testi")
