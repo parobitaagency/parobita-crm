@@ -4,7 +4,7 @@ Yeni bir Claude oturumu bu dosyayı okuyunca, hiçbir şey bilmeden kaldığı y
 Yapı, Claude'un hafıza sistemiyle aynı: **/profile → /preferences → /areas → /people**, en sonda teknik başvuru.
 Dil: Burak ile **Türkçe** konuş. Şifre, anahtar ya da token bu dosyada YOK. Nerede olduklarını "Gizli bilgiler" bölümü anlatıyor.
 
-Son güncelleme: 29 Kasım 2026, 03:15 (Europe/Istanbul)
+Son güncelleme: 30 Kasım 2026, 15:10 (Europe/Istanbul)
 
 ---
 
@@ -139,7 +139,8 @@ Son güncelleme: 29 Kasım 2026, 03:15 (Europe/Istanbul)
   - Hariç tutulanlar, GOP, Çayyolu ve eski Leads listeleri `lead_blocklist` tablosuna (1.147 kayıt).
 
 ### Yarım kalanlar ve sıradaki adımlar
-- **(30 Kas) Rakip bildirimleri:** `supabase/038_rival_notify.sql` YAZILDI, lokal Postgres'te test edildi, UYGULANMADI (SB_PAT yok). İçerik: biri aramaya başlayınca (45 dk aradan sonra ilk arama) ve maratona başlayınca diğerine anında bildirim; biri son 1 saatte ≥8 arama yapıp diğeri 0 ise aramayana bildirim (2 saatte en fazla 1, 09:30–20:00); 20:00'de gün sonu karşılaştırma (arama sayısına göre kazanan, eşitse toplantı). Pazar kapalı. Cron: `rival_notifications` 5 dk'da bir.
+- **(30 Kas) Rakip bildirimleri — CANLI** (`037_rival_notifications.sql`, cron `rival_notifications` her dakika): biri 90 dk aradan sonra aramaya başlayınca / maratona girince diğerine; biri son 1 saatte ≥10 arama yaparken diğeri 90 dk'dır aramıyorsa (10:00–19:30, 2 saatte bir); 50/100/150 arama eşiği; 20:15 gün sonu "Bugünü X kazandı" (arama, eşitse toplantı). Başka oturumun yazdığı kopya `038_rival_notify.sql` silindi, UYGULAMA.
+- **(30 Kas) Aylak gün — CANLI** (`038_aylak.sql`, tablo `slacks`, cron `slack_check` 5 dk): Pzt–Cmt günde <10 arama (o gün 2+ toplantı yoksa) = kaçış gibi sayılır, `rivalry.ezik`'e eklenir (Bahaneci → Kaplumbağa → Koltuk Pezevengi → Fakir). 16:00'da 0 aramadaysa uyarı, 20:15'te hüküm: kişiye `level_shout`, diğerine 😂. Seviye sadece maraton bitirerek düşer. `tr_upper()` Türkçe büyük harf için.
 0. **(29 Kas) Özen puanı + toplantı cümleleri:** `supabase/037_demo_insight.sql` YAZILDI, UYGULANMADI (SB_PAT bu oturumda yoktu). Uygulanınca "Toplantı Demo Sitesi" görevinin prompt'u güncellenecek: fotoğraf kontaktından 1–10 lüks/özen puanı (8+ = 💎, tasarım tarifi daha özenli ama yine TEK mesaj, kredi artmaz), 4–6 toplantı cümlesi (paket önerisi dahil), seçilen 6 fotoğrafın URL'si → `bot_demo_save`'in yeni `lux, lux_note, photos, pitch` parametreleri. Toplantı panelinde gösterim (Özen etiketi, foto şeridi, "Toplantıda kullan") zaten yayında; kolonlar yokken sessizce gizli.
 1. **Kısayolu imzala ve dağıt** (en son: 7 sonuç seçeneği + saat düzeltmesi). Burak Mac'te `bash ~/Downloads/parobita-imza/imzala.command` çalıştırır. Sonra kendi telefonuna `~/Downloads/ara-burak/Parobita Ara.shortcut`'ı, Korhan'a `~/Downloads/ara-korhan/Parobita Ara.shortcut`'ı yükler. **Senin dosyanı Korhan'a verme**, içinde kişiye özel token var.
 2. **Açık soru:** Korhan "Fzt. Nur & Fzt. Gizem" kaydını toplantı olarak girmiş ama yetkili alanına "WP'den AT" yazmış. Bu kayıt toplantıdan çıkarılıp `wp` durumuna çevrilsin mi? Burak'a sor.

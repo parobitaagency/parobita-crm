@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
-interface Row { id: string; full_name: string; week_calls: number; week_meetings: number; today_calls: number; escapes: number; finished: number; ezik: number }
+interface Row { id: string; full_name: string; week_calls: number; week_meetings: number; today_calls: number; escapes: number; finished: number; ezik: number; slacks?: number }
 
 export const LEVELS = [
   { e: '💰', t: 'Milyarder' },
@@ -92,7 +92,7 @@ export default function Rivalry() {
                 <div><b>{r.week_meetings}</b><span>toplantı</span></div>
               </div>
               <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>
-                🏁 {r.finished} maraton bitti · 🏃‍♂️💨 {r.escapes} kaçış
+                🏁 {r.finished} maraton bitti · 🏃‍♂️💨 {r.escapes} kaçış · 🛋️ {r.slacks ?? 0} aylak gün
               </div>
             </div>
           )
