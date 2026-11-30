@@ -63,6 +63,7 @@ if @wifiNow == "" {
         @oInfo = getListItem(@parts, 4)
         @oNumbers = getPhoneNumbers("{@oPhone}")
         call(@oNumbers)
+        waitToReturn()
 
         @oOutcome = ""
         @endAfter = "0"
@@ -300,9 +301,11 @@ repeat i for @limit {
         }
         if @redial == "1" {
             call(@numbers)
+            waitToReturn()
         }
     } else {
         call(@numbers)
+        waitToReturn()
     }
 
     if @outcome == "" {
