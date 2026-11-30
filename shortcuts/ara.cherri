@@ -49,7 +49,6 @@ if @wifiNow == "" {
     @hdrFile = getFile("Parobita/baslik.txt", nil, false)
     @offHeader = "{@hdrFile}"
     @offDone = 0
-    returnToHomescreen()
     repeat j for 300 {
         @idx += 1
         if @idx > @total {
@@ -201,7 +200,6 @@ const stRes = jsonRequest("{base}/sc_status", "POST", {"t": "{tok}"}, {"apikey":
     @target = @targetTxt.number
 @mdoneTxt = "{@st['done']}"
     @mdone = @mdoneTxt.number
-returnToHomescreen()
 @mode = "normal"
 @limit = 300
 
