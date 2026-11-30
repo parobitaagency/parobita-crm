@@ -17,12 +17,51 @@
 const base = "https://lzxkowlecpiwvbwrjqxs.supabase.co/rest/v1/rpc"
 const key = "sb_publishable_-cMxpW6ET4taE0in1oE7iw_sDDVtR4m"
 const tok = "__SHORTCUT_TOKEN__"
+const oto = "__AUTO__"
 
 @idx: number
 @total: number
 @hour: number
 
 createFolder("Parobita")
+
+// Bayrak: sesli modun açtığı arama "yyyyMMdd-dakika" olarak yazılır, sonuç girilince "0" olur.
+@fNow = currentDate()
+@fDay = formatDate(@fNow, "Custom", "yyyyMMdd")
+@fH = formatDate(@fNow, "Custom", "H")
+@fM = formatDate(@fNow, "Custom", "m")
+@nowMin: number
+@hN: number
+@mN: number
+@hN = @fH.number
+@mN = @fM.number
+@nowMin = @hN * 60
+@nowMin += @mN
+@flagFile = getFile("Parobita/sesli_bekleyen.txt", nil, false)
+@flag = "{@flagFile}"
+@flagFresh = "0"
+if @flag contains "-" {
+    @fParts = splitText(@flag, "-")
+    @flagDay = getListItem(@fParts, 1)
+    @flagMinTxt = getListItem(@fParts, 2)
+    @flagMin: number
+    @flagMin = @flagMinTxt.number
+    @age: number
+    @age = @nowMin - @flagMin
+    @flagDayT = "{@flagDay}"
+    if @flagDayT == "{@fDay}" {
+        if @age <= 45 {
+            @flagFresh = "1"
+        }
+    }
+}
+// Otomasyon (Telefon kapanınca) sadece sesli modun açtığı taze bir arama varsa devam eder
+@otoV = "{oto}"
+if @otoV == "1" {
+    if @flagFresh == "0" {
+        stop()
+    }
+}
 @ipRaw = isOnline()
 @online = "{@ipRaw}"
 
@@ -42,9 +81,7 @@ if @online == "" {
     @idxFile = getFile("Parobita/sira.txt", nil, false)
     @idxTxt = "{@idxFile}"
     @idx = @idxTxt.number
-    @bFile = getFile("Parobita/sesli_bekleyen.txt", nil, false)
-    @bekleyen = "{@bFile}"
-    if @bekleyen == "1" {
+    if @flag contains "-" {
         if @idx > 0 {
             @pLine = getListItem(@lines, @idx)
             @pParts = splitText("{@pLine}", "¦")
@@ -238,7 +275,7 @@ if @hour >= 21 {
     speak("Saat dokuzu geçti, bugünlük bu kadar.", true, "tr-TR")
     stop()
 }
-@bir = "1"
+@bir = "{@fDay}-{@nowMin}"
 if @online == "" {
     @idx += 1
     if @idx > @total {
@@ -268,6 +305,7 @@ if @online == "" {
         speak("{@rName}", true, "tr-TR")
         stop()
     }
+    saveFile("Parobita/sesli_bekleyen.txt", @bir, true)
     speak("Sıradaki {@rName}. Arıyorum.", true, "tr-TR")
     @rNumbers = getPhoneNumbers(@rPhone)
     call(@rNumbers)
