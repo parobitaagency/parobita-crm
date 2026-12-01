@@ -1,14 +1,25 @@
+#include 'actions/web'
 #include 'actions/contacts'
 #include 'actions/text'
 
-// "Dönmeyi bekle" testi: menü görüşme sırasında DEĞİL, telefon kapanınca açılmalı.
-@num = prompt("Test için aranacak numara (Korhan ya da sesli mesaj)", "Number")
-@nums = getPhoneNumbers("{@num}")
-call(@nums)
+#define name Parobita Donus Testi
+#define color orange
+#define glyph phone
+
+// 1) Scriptable rehbere test kişisi ekler, 2) arar, 3) menü SADECE telefon kapanınca açılmalı
+@kN = urlEncode("TEST İşletme")
+@kI = urlEncode("· Pastane · Çankaya")
+@kP = urlEncode("05393801338")
+openURL("scriptable:///x-callback-url/run?scriptName=Parobita%20Kisi&mode=add&name={@kN}&info={@kI}&phone={@kP}&x-success=shortcuts://")
 waitToReturn()
-menu "Görüşme bitti mi, menü şimdi mi geldi?" {
-    item "✅ Evet, kapanınca geldi":
-        alert("Çalışıyor. Bunu Claude'a yaz.", "Test")
-    item "❌ Görüşme sırasında geldi":
-        alert("Çalışmıyor. Bunu Claude'a yaz, B planına geçeceğiz.", "Test")
+@num = getPhoneNumbers("05393801338")
+call(@num)
+waitToReturn()
+menu "Test sonucu" {
+    item "✅ Menü telefon kapanınca geldi, arama ekranında ad göründü":
+        alert("Süper, asıl kısayola geçebilirsin.", "Tamam")
+    item "⚠️ Menü kapanınca geldi ama ad görünmedi":
+        alert("Bunu Claude'a yaz.", "Not al")
+    item "❌ Menü görüşme sırasında çıktı":
+        alert("Bunu Claude'a yaz.", "Not al")
 }

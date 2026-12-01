@@ -62,6 +62,11 @@ if @wifiNow == "" {
         @oPhone = getListItem(@parts, 3)
         @oInfo = getListItem(@parts, 4)
         @oNumbers = getPhoneNumbers("{@oPhone}")
+        @kN = urlEncode("{@oName}")
+        @kI = urlEncode("{@oInfo}")
+        @kP = urlEncode("{@oPhone}")
+        openURL("scriptable:///x-callback-url/run?scriptName=Parobita%20Kisi&mode=add&name={@kN}&info={@kI}&phone={@kP}&x-success=shortcuts://")
+        waitToReturn()
         call(@oNumbers)
         waitToReturn()
 
@@ -300,10 +305,20 @@ repeat i for @limit {
                 @outcome = "gecersiz"
         }
         if @redial == "1" {
+            @kN = urlEncode("{@name}")
+            @kI = urlEncode("{@info}")
+            @kP = urlEncode("{@phone}")
+            openURL("scriptable:///x-callback-url/run?scriptName=Parobita%20Kisi&mode=add&name={@kN}&info={@kI}&phone={@kP}&x-success=shortcuts://")
+            waitToReturn()
             call(@numbers)
             waitToReturn()
         }
     } else {
+        @kN = urlEncode("{@name}")
+        @kI = urlEncode("{@info}")
+        @kP = urlEncode("{@phone}")
+        openURL("scriptable:///x-callback-url/run?scriptName=Parobita%20Kisi&mode=add&name={@kN}&info={@kI}&phone={@kP}&x-success=shortcuts://")
+        waitToReturn()
         call(@numbers)
         waitToReturn()
     }
@@ -427,7 +442,8 @@ repeat i for @limit {
     @res = getDictionary(saved)
     @done += 1
     if @endAfter == "1" {
-        alert("Bu seansta {@done} arama yaptın.", "Seans bitti")
+        alert("Bu seansta {@done} arama yaptın. Rehberdeki red ve yanlış numaralar şimdi temizlenecek.", "Seans bitti")
+        openURL("scriptable:///run/Parobita%20Kisi?mode=clean")
         stop()
     }
     if @mode == "maraton" {
