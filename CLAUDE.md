@@ -141,7 +141,7 @@ Son güncelleme: 1 Aralık 2026, 20:30 (Europe/Istanbul)
 ### Yarım kalanlar ve sıradaki adımlar
 - **(1 Ara) ÖNCELİKLİ İŞ LİSTESİ — Burak "limit açılınca başla" dedi, sırayla:**
   1. **Arama akışı (en önemli):**
-     a) Arama ekranında işletme adı görünmüyor → aramadan önce numarayı rehbere "İşletme · Niş" adıyla kaydet (Kestirmeler "Add New Contact"); red/geçersizde silmeyi dene (Kestirmeler'de kişi silme eylemi var mı DOĞRULA; yoksa tek kişiyi güncelle ya da toplu silme). Yedek: aramadan önce bildirim + sesli ad.
+     a) Arama ekranında işletme adı görünmüyor → aramadan önce numarayı rehbere "İşletme · Niş · Semt" adıyla kaydet. Kestirmeler'de kişi SİLME eylemi yok; çözüm Burak'ta zaten kurulu olan **Scriptable** (Contact API: `Contact.add/delete` + `ContactsGroup` + `Contact.persistChanges()`), kısayoldan Scriptable "Run Script" eylemiyle çağrılır. Kişiler "Parobita" grubunda; red/gecersiz → sil, toplantı/wp/sonra_ara → kalsın. İlk çalıştırmada rehber izni onaylanacak.
      b) Maraton kilidi Mac'te de CRM'i kilitliyor → kilit sadece telefonda; Mac'te üstte "Şu an aranan" kartı (ad, niş, adres, puan, notlar, neden seçildi). 30 Kas'ta Burak müşteri "hangi işletme" diye sorunca cevap veremedi, dolandırıcı sanıldı.
      c) Arama sırası Lead'ler listesiyle aynı değil ve ofise yakından uzağa gitmiyor → `call_queue` sıralamasını incele (mesafeden önce gelen kurallar, mahalle düzeyi konumlar), laptop listesiyle birebir aynı olduğunu test et.
      d) Numara–işletme uyuşmazlığı: "Farbake" satırındaki 05068814121 başka işletmenin numarası çıktı → bütün lead telefonlarını Google Maps kaydıyla (scripts/demo/maps_photos.py) doğrula, uyuşmayan ve aynı numarayı paylaşanları aramadan çıkar.
