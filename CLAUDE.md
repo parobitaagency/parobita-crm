@@ -4,7 +4,7 @@ Yeni bir Claude oturumu bu dosyayı okuyunca, hiçbir şey bilmeden kaldığı y
 Yapı, Claude'un hafıza sistemiyle aynı: **/profile → /preferences → /areas → /people**, en sonda teknik başvuru.
 Dil: Burak ile **Türkçe** konuş. Şifre, anahtar ya da token bu dosyada YOK. Nerede olduklarını "Gizli bilgiler" bölümü anlatıyor.
 
-Son güncelleme: 30 Kasım 2026, 16:50 (Europe/Istanbul)
+Son güncelleme: 1 Aralık 2026, 20:30 (Europe/Istanbul)
 
 ---
 
@@ -139,6 +139,16 @@ Son güncelleme: 30 Kasım 2026, 16:50 (Europe/Istanbul)
   - Hariç tutulanlar, GOP, Çayyolu ve eski Leads listeleri `lead_blocklist` tablosuna (1.147 kayıt).
 
 ### Yarım kalanlar ve sıradaki adımlar
+- **(1 Ara) ÖNCELİKLİ İŞ LİSTESİ — Burak "limit açılınca başla" dedi, sırayla:**
+  1. **Arama akışı (en önemli):**
+     a) Arama ekranında işletme adı görünmüyor → aramadan önce numarayı rehbere "İşletme · Niş" adıyla kaydet (Kestirmeler "Add New Contact"); red/geçersizde silmeyi dene (Kestirmeler'de kişi silme eylemi var mı DOĞRULA; yoksa tek kişiyi güncelle ya da toplu silme). Yedek: aramadan önce bildirim + sesli ad.
+     b) Maraton kilidi Mac'te de CRM'i kilitliyor → kilit sadece telefonda; Mac'te üstte "Şu an aranan" kartı (ad, niş, adres, puan, notlar, neden seçildi). 30 Kas'ta Burak müşteri "hangi işletme" diye sorunca cevap veremedi, dolandırıcı sanıldı.
+     c) Arama sırası Lead'ler listesiyle aynı değil ve ofise yakından uzağa gitmiyor → `call_queue` sıralamasını incele (mesafeden önce gelen kurallar, mahalle düzeyi konumlar), laptop listesiyle birebir aynı olduğunu test et.
+     d) Numara–işletme uyuşmazlığı: "Farbake" satırındaki 05068814121 başka işletmenin numarası çıktı → bütün lead telefonlarını Google Maps kaydıyla (scripts/demo/maps_photos.py) doğrula, uyuşmayan ve aynı numarayı paylaşanları aramadan çıkar.
+     e) Çer çöp lead: kuruyemiş, klinik/diş hekimi (yasak niş!), fizyoterapi vb. sıradaydı → mevcut listeyi "bu işletme web sitesi alır mı, neden alsın" diye ele; günlük lead görevinin kurallarını sıkılaştır (Burak "50'ye tamamlasın diye esnet" demişti ama bu kadar değil).
+     f) Kısayollar: "Dönmeyi bekle" (waitToReturn) sürümü ve Parobita Sesli/Oto henüz İMZALANMADI/test edilmedi; menü görüşme sırasında açılınca kulağa değip kapanıyordu. Hepsi düzeltilmiş tek paket imzalatılacak.
+  2. **CleanMyMac'in ücretsiz muadili** (native Swift menü çubuğu uygulaması, sürekli tarama/polling YOK): disk haritası, önbellek/log temizliği, büyük-eski dosyalar, kopyalar, uygulama + artıkları kaldırma, açılış öğeleri, RAM/CPU/pil. Hep Çöp Sepeti'ne, kalıcı silme yok. Tam Disk Erişimi gerekebilir.
+  3. **Canopy 2'nin ücretsiz muadili:** önce uygulamayı ve özelliklerini incele, sonra Mac Duo gibi hafif native uygulama. Yapılabilirlik inceleme sonrası söylenecek.
 - **(30 Kas) Rakip bildirimleri — CANLI** (`037_rival_notifications.sql`, cron `rival_notifications` her dakika): biri 90 dk aradan sonra aramaya başlayınca / maratona girince diğerine; biri son 1 saatte ≥10 arama yaparken diğeri 90 dk'dır aramıyorsa (10:00–19:30, 2 saatte bir); 50/100/150 arama eşiği; 20:15 gün sonu "Bugünü X kazandı" (arama, eşitse toplantı). Başka oturumun yazdığı kopya `038_rival_notify.sql` silindi, UYGULAMA.
 - **(30 Kas) Aylak gün — CANLI** (`038_aylak.sql`, tablo `slacks`, cron `slack_check` 5 dk): Pzt–Cmt günde <10 arama (o gün 2+ toplantı yoksa) = kaçış gibi sayılır, `rivalry.ezik`'e eklenir (Bahaneci → Kaplumbağa → Koltuk Pezevengi → Fakir). 16:00'da 0 aramadaysa uyarı, 20:15'te hüküm: kişiye `level_shout`, diğerine 😂. Seviye sadece maraton bitirerek düşer. `tr_upper()` Türkçe büyük harf için.
 - **(30 Kas) Eller serbest — YAZILDI, imza/test bekliyor:** `shortcuts/sesli.cherri` → "Parobita Sesli" (build.sh ve imzala.command'a eklendi). iOS kısayolu aramanın bittiğini bilemediği için her tur Siri ile başlar: kulaklık tuşuyla kapat → tuşa basılı tut → "Parobita sesli" → "X nasıl geçti?" serbest cümle (`040_voice.sql`: `tr_outcome`, `tr_contact`, `voice_parse`, `sc_voice`; cümle aramanın notu olur) → sadece toplantıda gün yoksa gün, yetkili yoksa ad sorulur → internetsizde cümle `sonuclar.txt` 7. alanına yazılır, `sc_sync` çözer (çözemezse yarın sonra_ara) → tekrar edilip "evet" ile kaydedilir ("evet, dur" = kaydet ve bitir) → sıradakini arar ve biter. İnternetsiz Türkçe dikte Burak'ın telefonunda çalışıyor (test edildi); internetsizde `sira.txt` + `sesli_bekleyen.txt`, sonuç `sonuclar.txt`'e. Sunucu: `039_tr_when.sql` — `tr_when()` (Türkçe zaman → ISO / saatsiz gün), `tr_when_label()`, `sc_when(t,s)` önizleme RPC'si; `parse_when`, `sc_result`, `sc_sync` artık Türkçe zamanı anlıyor. WhatsApp → +2 gün, uzun vade → +3 ay sabit. Ses testi: `sesli_test.cherri`. Otomatik tur denemesi: aynı kaynaktan "Parobita Sesli Oto" (`__AUTO__`=1) üretiliyor; Kestirmeler otomasyonu "Telefon kapatılınca → Parobita Sesli Oto" ile çalışır, sadece sesli modun son 45 dk içinde açtığı ve sonucu girilmemiş arama varsa devam eder (bayrak `sesli_bekleyen.txt` = "yyyyMMdd-dakika"). iOS'ta "arama bitti" tetikleyicisi yok; bu otomasyonun kilitli telefonda tetiklenip tetiklenmediği TEST EDİLMEDİ.
