@@ -44,21 +44,7 @@ export default function App() {
 
   const warn = badges.missing + badges.awaiting
 
-  // Maraton kilidi sadece telefonda: Mac'te CRM açık kalsın (aranan işletmeye bakabilmek için)
-  const isPhone = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches
-  if (marathon && isPhone)
-    return (
-      <div className="login"><div className="box" style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: 48 }}>🏃</div>
-        <h1>Maraton devam ediyor</h1>
-        <div style={{ fontSize: 44, fontWeight: 700, fontVariantNumeric: 'tabular-nums', margin: '8px 0' }}>{marathon.done}/{marathon.target}</div>
-        <div className="progress" style={{ marginBottom: 20 }}><div style={{ width: `${(marathon.done / marathon.target) * 100}%` }} /></div>
-        <p className="muted">{marathon.target - marathon.done} arama kaldı. Bitmeden buradan çıkış yok.</p>
-        <a className="btn primary big" style={{ width: '100%' }} href="shortcuts://run-shortcut?name=Parobita%20Ara">▶ Devam et</a>
-        <div style={{ marginTop: 16, textAlign: 'left' }}><NowCalling /></div>
-      </div></div>
-    )
-
+  // Maraton kilidi yok: CRM'e girmek de aramanın parçası. Üstte maraton şeridi + Şu an aranan kartı görünür.
   return <Shell warn={warn} name={me.full_name} marathon={marathon} />
 }
 
@@ -169,7 +155,7 @@ function Shell({ warn, name, marathon }: { warn: number; name: string; marathon:
       <div className="topbar" aria-hidden={!scrolled}><span>{NAV[idx]?.label}</span></div>
       <main className="main" ref={mainRef}>
         <div className="now-wrap">
-          {marathon && <div className="marathon-bar">🏃 Maraton {marathon.done}/{marathon.target}<span><i style={{ width: `${(marathon.done / marathon.target) * 100}%` }} /></span></div>}
+          {marathon && <a className="marathon-bar" href="shortcuts://run-shortcut?name=Parobita%20Ara">🏃 Maraton {marathon.done}/{marathon.target}<span><i style={{ width: `${(marathon.done / marathon.target) * 100}%` }} /></span>▶ Devam</a>}
           <NowCalling compact />
         </div>
         <div className={'route dir-' + dir} key={loc.pathname}>

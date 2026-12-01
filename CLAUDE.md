@@ -141,7 +141,7 @@ Son güncelleme: 1 Aralık 2026, 21:00 (Europe/Istanbul)
 ### Yarım kalanlar ve sıradaki adımlar
 - **(1 Ara) ARAMA AKIŞI DÜZELTMELERİ — YAPILDI (imza + telefon testi bekliyor):**
   - Arama sırası: `call_queue_p(uid, prefs)` tek kaynak; Lead'ler sayfasında "Arama sırası" sekmesi (`my_call_queue` RPC) kısayolun arayacağı sırayı numaralı gösterir. Sıralama tercihi "Herkes" görünümünde de kaydediliyor. (`041_queue_preview.sql`)
-  - Mac'te maraton kilidi kalktı (kilit sadece `pointer: coarse` cihazlarda); her sayfanın üstünde maraton şeridi + "Şu an aranan" kartı (`NowCalling`, `now_calling()` RPC, ekran açıkken 20 sn'de bir). (`042_now_calling.sql`)
+  - Maraton kilidi tamamen kalktı (Burak: "CRM'e giriyorsam aramak içindir"); maraton şeridine dokununca Parobita Ara'ya döner; her sayfanın üstünde maraton şeridi + "Şu an aranan" kartı (`NowCalling`, `now_calling()` RPC, ekran açıkken 20 sn'de bir). (`042_now_calling.sql`)
   - Yükleniyor ekranı: dönen ₺ madeni para + "Masada para var" satırları.
   - Ayıklama: `leads.excluded_reason/excluded_at`; 75 yasak niş lead çıkarıldı (alkol, klinik/diş/fizyo/psikolog, veteriner/pet, kasap/kuruyemiş, emlak, kreş, seramik, takı); "Ayıklanan" sekmesinde görünür, durumu "yeni" yapınca geri gelir. Yeni eklenen lead'ler `lead_ban_reason()` tetikleyicisiyle otomatik ayıklanır. (`043_lead_ban.sql`)
   - Numara doğrulama (`scripts/demo/maps_phone.py items.json`): 775 aranabilir lead Google Maps ile karşılaştırıldı → 721 aynı, 6 numara Maps’teki ile düzeltildi (notlara eski numara yazıldı), 43 kalıcı kapalı + 5 Maps’te telefonu olmayan ayıklandı. Farbake’nin Maps numarası listedekiyle AYNI → o vakada hata Google kaydında.
