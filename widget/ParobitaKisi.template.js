@@ -60,6 +60,7 @@ async function prep() {
   n.title = "Parobita rehber"
   n.body = `${list.length} işletme rehbere eklendi (şirket: ${ORG}).`
   await n.schedule()
+  if (config.runsInApp && !q.ret) await done(`${list.length} işletme rehbere eklendi / güncellendi.`)
 }
 
 async function clean() {
@@ -90,8 +91,8 @@ async function done(msg) {
 
 try {
   if (q.mode === "clean") await clean()
-  else if (q.mode === "prep") await prep()
-  else await add()
+  else if (q.mode === "add" || q.phone) await add()
+  else await prep() // parametresiz elle çalıştırınca da sırayı rehbere ekler
 } catch (e) {
   if (config.runsInApp) { const a = new Alert(); a.title = "Parobita Kisi hatası"; a.message = String(e); a.addAction("Tamam"); await a.present() }
 }
