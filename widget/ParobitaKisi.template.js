@@ -1,11 +1,15 @@
 // Parobita Kisi — Scriptable betiği (adı tam olarak "Parobita Kisi" olmalı)
-// mode=add  : arama öncesi numarayı rehbere "İşletme · bilgi" adıyla ekler (arama ekranında ad görünsün)
-// mode=clean: "Parobita Arama" şirketli kişilerden red / yanlış numara / ayıklanmış olanları ve kopyaları siler
+// mode=prep : seans başında sıradaki 60 lead'i rehbere ekler
+// mode=add  : tek numara ekler numarayı rehbere "İşletme · bilgi" adıyla ekler (arama ekranında ad görünsün)
+// mode=clean: (her gün 21:30 Kestirmeler otomasyonu, Run Script parametresi "clean") "Parobita Arama" şirketli kişilerden red / yanlış numara / ayıklanmış olanları ve kopyaları siler
 const TOKEN = "__TOKEN__"
 const BASE = "https://lzxkowlecpiwvbwrjqxs.supabase.co/rest/v1/rpc"
 const KEY = "sb_publishable_-cMxpW6ET4taE0in1oE7iw_sDDVtR4m"
 const ORG = "Parobita Arama"
-const q = args.queryParameters || {}
+const q = Object.assign({}, args.queryParameters || {})
+// Kestirmeler "Run Script" parametresi (ör. otomasyonda "clean") da mod olarak kabul edilir
+const sp = (args.shortcutParameter ?? (args.plainTexts || [])[0])
+if (!q.mode && typeof sp === "string" && sp.trim()) q.mode = sp.trim().toLowerCase()
 const digits = (s) => String(s || "").replace(/\D/g, "").slice(-10)
 
 async function containers() { return await ContactsContainer.all() }
@@ -28,6 +32,28 @@ async function add() {
     Contact.add(c, (await ContactsContainer.default()).identifier)
   } else {
     Contact.update(c)
+  }
+  await Contact.persistChanges()
+}
+
+// Seans başı: sıradaki lead'leri toplu ekle (aramalar sırasında Scriptable'a geçiş olmasın)
+async function prep() {
+  const r = new Request(`${BASE}/sc_contact_prep`)
+  r.method = "POST"
+  r.headers = { apikey: KEY, "Content-Type": "application/json" }
+  r.body = JSON.stringify({ t: TOKEN, lim: 60 })
+  const list = await r.loadJSON()
+  const existing = await mine()
+  const byPhone = new Map(existing.map((c) => [digits((c.phoneNumbers[0] || {}).value), c]))
+  const cont = (await ContactsContainer.default()).identifier
+  for (const x of list) {
+    const p = digits(x.phone); if (!p) continue
+    const c = byPhone.get(p) || new Contact()
+    c.givenName = x.name
+    c.familyName = x.info ? "· " + x.info : ""
+    c.organizationName = ORG
+    if (byPhone.has(p)) Contact.update(c)
+    else { c.phoneNumbers = [{ label: "mobile", value: x.phone }]; Contact.add(c, cont); byPhone.set(p, c) }
   }
   await Contact.persistChanges()
 }
@@ -60,8 +86,10 @@ async function done(msg) {
 
 try {
   if (q.mode === "clean") await clean()
+  else if (q.mode === "prep") await prep()
   else await add()
 } catch (e) {
   if (config.runsInApp) { const a = new Alert(); a.title = "Parobita Kisi hatası"; a.message = String(e); a.addAction("Tamam"); await a.present() }
 }
+Script.setShortcutOutput("ok")
 Script.complete()
