@@ -7,7 +7,8 @@
 #define glyph phone
 
 // 1) Scriptable rehbere test kişisi ekler, 2) arar, 3) menü SADECE telefon kapanınca açılmalı
-openURL("scriptable:///run?scriptName=Parobita%20Kisi&mode=prep&ret=1")
+const kisiURL = url("scriptable:///run?scriptName=Parobita%20Kisi&mode=prep&ret=1")
+openURL(kisiURL)
 waitToReturn()
 @num = getPhoneNumbers("05393801338")
 call(@num)

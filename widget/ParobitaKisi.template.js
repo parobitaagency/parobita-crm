@@ -56,6 +56,10 @@ async function prep() {
     else { c.phoneNumbers = [{ label: "mobile", value: x.phone }]; Contact.add(c, cont); byPhone.set(p, c) }
   }
   await Contact.persistChanges()
+  const n = new Notification()
+  n.title = "Parobita rehber"
+  n.body = `${list.length} işletme rehbere eklendi (şirket: ${ORG}).`
+  await n.schedule()
 }
 
 async function clean() {

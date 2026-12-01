@@ -194,7 +194,8 @@ if @syncTrim != "" {
 }
 
 // Sıradaki 60 lead'i Scriptable tek seferde rehbere ekler: arama ekranında numara yerine işletme adı görünür
-openURL("scriptable:///run?scriptName=Parobita%20Kisi&mode=prep&ret=1")
+const kisiURL = url("scriptable:///run?scriptName=Parobita%20Kisi&mode=prep&ret=1")
+openURL(kisiURL)
 waitToReturn()
 
 const stRes = jsonRequest("{base}/sc_status", "POST", {"t": "{tok}"}, {"apikey": "{key}", "Content-Type": "application/json"})
