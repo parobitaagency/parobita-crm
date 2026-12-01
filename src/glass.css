@@ -582,3 +582,24 @@ body::after {
 .load-line { margin: 6px 0 0; font-size: 15px; font-weight: 500; color: var(--text-2); animation: lineIn .5s var(--spring) backwards; }
 @keyframes lineIn { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .coin, .coin-shadow { animation: none; } }
+
+/* ── Yükleniyor: 100'lük yağmuru ─────────────────────────────── */
+.money-rain { position: fixed; inset: 0; overflow: hidden; pointer-events: none; perspective: 900px; z-index: 0; }
+.loading-box { position: relative; z-index: 1; }
+.bill-fall { position: absolute; top: 0; will-change: transform; animation: billFall linear infinite; }
+.bill { width: 104px; height: 44px; background-size: cover; border-radius: 3px; will-change: transform;
+  box-shadow: 0 6px 14px rgba(0,0,0,.28); transform-style: preserve-3d; backface-visibility: visible;
+  animation: billFlutter ease-in-out infinite alternate; }
+.bill-fall.far  .bill { width: 62px; height: 26px; opacity: .45; filter: blur(1.6px); box-shadow: none; }
+.bill-fall.mid  .bill { width: 86px; height: 36px; opacity: .8; }
+.bill-fall.near .bill { width: 132px; height: 56px; filter: blur(2.4px); opacity: .9; }
+@keyframes billFall {
+  0%   { transform: translate3d(0, -20vh, 0); }
+  50%  { transform: translate3d(var(--sway), 50vh, 0); }
+  100% { transform: translate3d(0, 120vh, 0); }
+}
+@keyframes billFlutter {
+  0%   { transform: rotateZ(calc(var(--tilt) * -1)) rotateX(55deg) rotateY(-20deg); }
+  100% { transform: rotateZ(var(--tilt)) rotateX(-40deg) rotateY(25deg); }
+}
+@media (prefers-reduced-motion: reduce) { .bill-fall, .bill { animation-duration: 0s !important; } .money-rain { opacity: .35; } }

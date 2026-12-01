@@ -2,7 +2,7 @@ import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'reac
 import { useSession } from './lib/session'
 import NowCalling from './components/NowCalling'
 import { supabase } from './lib/supabase'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { hardReload } from './components/ErrorBoundary'
 import { prefetchAll } from './lib/prefetch'
 import LiquidPill from './components/LiquidPill'
@@ -188,6 +188,55 @@ function Shell({ warn, name, marathon }: { warn: number; name: string; marathon:
   )
 }
 
+// Yükleniyor: derinlik katmanlı, hareket bulanıklıklı 100'lük yağmuru (sadece transform/opacity → akıcı)
+const BILL_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 66">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4ecd9"/><stop offset=".55" stop-color="#cfdcc2"/><stop offset="1" stop-color="#b9cbab"/></linearGradient>
+<radialGradient id="o" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#eef3e6"/><stop offset="1" stop-color="#c3d3b5"/></radialGradient></defs>
+<rect width="156" height="66" rx="3" fill="url(#g)"/>
+<rect x="4" y="4" width="148" height="58" rx="2" fill="none" stroke="#5d7a55" stroke-width="1.2" opacity=".7"/>
+<rect x="7" y="7" width="142" height="52" rx="1.5" fill="none" stroke="#5d7a55" stroke-width=".5" stroke-dasharray="1.5 1.5" opacity=".55"/>
+<ellipse cx="78" cy="33" rx="19" ry="23" fill="url(#o)" stroke="#5d7a55" stroke-width="1"/>
+<text x="78" y="41" font-family="Georgia,serif" font-size="24" font-weight="700" text-anchor="middle" fill="#3f5a3a">$</text>
+<g font-family="Georgia,serif" font-weight="700" fill="#3f5a3a">
+<text x="12" y="20" font-size="11">100</text><text x="144" y="20" font-size="11" text-anchor="end">100</text>
+<text x="12" y="56" font-size="11">100</text><text x="144" y="56" font-size="18" text-anchor="end" fill="#4b6b45">100</text></g>
+<path d="M30 33h22M104 33h20" stroke="#5d7a55" stroke-width=".6" opacity=".5"/>
+</svg>`)
+
+function MoneyRain() {
+  const bills = useMemo(() => {
+    let seed = 7
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280)
+    return Array.from({ length: 22 }, (_, i) => {
+      const layer = i % 3 === 0 ? 'far' : i % 3 === 1 ? 'mid' : 'near'
+      const dur = layer === 'near' ? 3.2 + rnd() * 1.2 : layer === 'mid' ? 4.6 + rnd() * 1.4 : 6.5 + rnd() * 2
+      return {
+        layer,
+        style: {
+          left: `${rnd() * 100}%`,
+          animationDuration: `${dur}s`,
+          animationDelay: `${-rnd() * dur}s`,
+          ['--sway' as string]: `${(rnd() * 2 - 1) * 60}px`,
+        } as React.CSSProperties,
+        inner: {
+          animationDuration: `${1.6 + rnd() * 1.6}s`,
+          animationDelay: `${-rnd() * 3}s`,
+          ['--tilt' as string]: `${(rnd() * 2 - 1) * 35}deg`,
+        } as React.CSSProperties,
+      }
+    })
+  }, [])
+  return (
+    <div className="money-rain" aria-hidden="true">
+      {bills.map((b, i) => (
+        <div key={i} className={`bill-fall ${b.layer}`} style={b.style}>
+          <div className="bill" style={{ ...b.inner, backgroundImage: `url("${BILL_SVG}")` }} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const LOAD_LINES = ['Masada para var', 'Her arama bir adım', 'Toplantı al, demo hazır', 'Hedef 1.000.000 ₺']
 function Loading() {
   const [slow, setSlow] = useState(false)
@@ -198,11 +247,9 @@ function Loading() {
     return () => { clearTimeout(t); clearInterval(r) }
   }, [])
   return (
-    <div className="login"><div className="box loading-box">
-      <div className="coin-stage" aria-hidden="true">
-        <div className="coin"><span className="coin-face">₺</span><span className="coin-face back">₺</span></div>
-        <div className="coin-shadow" />
-      </div>
+    <div className="login">
+      <MoneyRain />
+      <div className="box loading-box">
       <p className="load-line" key={li}>{LOAD_LINES[li]}</p>
       {slow && (
         <>
