@@ -92,4 +92,6 @@ try {
   if (config.runsInApp) { const a = new Alert(); a.title = "Parobita Kisi hatası"; a.message = String(e); a.addAction("Tamam"); await a.present() }
 }
 Script.setShortcutOutput("ok")
+// URL ile çağrıldıysa (ret=1) iş bitince Kestirmeler'e geri dön
+if (q.ret) Safari.open("shortcuts://")
 Script.complete()

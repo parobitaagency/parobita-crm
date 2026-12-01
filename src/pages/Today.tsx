@@ -52,7 +52,7 @@ export default function Today() {
       <PushToggle />
 
       <a className="btn primary big" style={{ width: '100%', marginBottom: 12, marginTop: 8 }} href="shortcuts://run-shortcut?name=Parobita%20Ara">▶ Arama seansı başlat</a>
-      <a className="btn ghost" style={{ width: '100%', marginBottom: 12, justifyContent: 'center' }} href="scriptable:///run/Parobita%20Kisi?mode=clean">🧹 Rehberdeki red / yanlış numaraları temizle</a>
+      <a className="btn ghost" style={{ width: '100%', marginBottom: 12, justifyContent: 'center' }} href="scriptable:///run?scriptName=Parobita%20Kisi&mode=clean">🧹 Rehberdeki red / yanlış numaraları temizle</a>
 
       {(badges.missing > 0 || badges.awaiting > 0) && (
         <Link to="/toplantilar" style={{ textDecoration: 'none' }}>
