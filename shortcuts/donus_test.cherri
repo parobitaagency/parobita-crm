@@ -1,0 +1,14 @@
+#include 'actions/contacts'
+#include 'actions/text'
+
+// "Dönmeyi bekle" testi: menü görüşme sırasında DEĞİL, telefon kapanınca açılmalı.
+@num = prompt("Test için aranacak numara (Korhan ya da sesli mesaj)", "Number")
+@nums = getPhoneNumbers("{@num}")
+call(@nums)
+waitToReturn()
+menu "Görüşme bitti mi, menü şimdi mi geldi?" {
+    item "✅ Evet, kapanınca geldi":
+        alert("Çalışıyor. Bunu Claude'a yaz.", "Test")
+    item "❌ Görüşme sırasında geldi":
+        alert("Çalışmıyor. Bunu Claude'a yaz, B planına geçeceğiz.", "Test")
+}
