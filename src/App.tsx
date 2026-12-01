@@ -237,7 +237,7 @@ function MoneyRain() {
   )
 }
 
-const LOAD_LINES = ['Masada para var', 'Her arama bir adım', 'Toplantı al, demo hazır', 'Hedef 1.000.000 ₺']
+const LOAD_LINES = ['Bugün kimi arıyoruz?', 'Her arama bir adım', 'Toplantı al, demo hazır', 'Hedef 1.000.000 ₺']
 function Loading() {
   const [slow, setSlow] = useState(false)
   const [li, setLi] = useState(0)
