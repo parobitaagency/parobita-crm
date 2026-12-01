@@ -4,7 +4,7 @@ Yeni bir Claude oturumu bu dosyayı okuyunca, hiçbir şey bilmeden kaldığı y
 Yapı, Claude'un hafıza sistemiyle aynı: **/profile → /preferences → /areas → /people**, en sonda teknik başvuru.
 Dil: Burak ile **Türkçe** konuş. Şifre, anahtar ya da token bu dosyada YOK. Nerede olduklarını "Gizli bilgiler" bölümü anlatıyor.
 
-Son güncelleme: 1 Aralık 2026, 20:30 (Europe/Istanbul)
+Son güncelleme: 1 Aralık 2026, 21:00 (Europe/Istanbul)
 
 ---
 
@@ -139,14 +139,15 @@ Son güncelleme: 1 Aralık 2026, 20:30 (Europe/Istanbul)
   - Hariç tutulanlar, GOP, Çayyolu ve eski Leads listeleri `lead_blocklist` tablosuna (1.147 kayıt).
 
 ### Yarım kalanlar ve sıradaki adımlar
-- **(1 Ara) ÖNCELİKLİ İŞ LİSTESİ — Burak "limit açılınca başla" dedi, sırayla:**
-  1. **Arama akışı (en önemli):**
-     a) Arama ekranında işletme adı görünmüyor → aramadan önce numarayı rehbere "İşletme · Niş · Semt" adıyla kaydet. Kestirmeler'de kişi SİLME eylemi yok; çözüm Burak'ta zaten kurulu olan **Scriptable** (Contact API: `Contact.add/delete` + `ContactsGroup` + `Contact.persistChanges()`), kısayoldan Scriptable "Run Script" eylemiyle çağrılır. Kişiler "Parobita" grubunda; red/gecersiz → sil, toplantı/wp/sonra_ara → kalsın. İlk çalıştırmada rehber izni onaylanacak.
-     b) Maraton kilidi Mac'te de CRM'i kilitliyor → kilit sadece telefonda; Mac'te üstte "Şu an aranan" kartı (ad, niş, adres, puan, notlar, neden seçildi). 30 Kas'ta Burak müşteri "hangi işletme" diye sorunca cevap veremedi, dolandırıcı sanıldı.
-     c) Arama sırası Lead'ler listesiyle aynı değil ve ofise yakından uzağa gitmiyor → `call_queue` sıralamasını incele (mesafeden önce gelen kurallar, mahalle düzeyi konumlar), laptop listesiyle birebir aynı olduğunu test et.
-     d) Numara–işletme uyuşmazlığı: "Farbake" satırındaki 05068814121 başka işletmenin numarası çıktı → bütün lead telefonlarını Google Maps kaydıyla (scripts/demo/maps_photos.py) doğrula, uyuşmayan ve aynı numarayı paylaşanları aramadan çıkar.
-     e) Çer çöp lead: kuruyemiş, klinik/diş hekimi (yasak niş!), fizyoterapi vb. sıradaydı → mevcut listeyi "bu işletme web sitesi alır mı, neden alsın" diye ele; günlük lead görevinin kurallarını sıkılaştır (Burak "50'ye tamamlasın diye esnet" demişti ama bu kadar değil).
-     f) Kısayollar: "Dönmeyi bekle" (waitToReturn) sürümü ve Parobita Sesli/Oto henüz İMZALANMADI/test edilmedi; menü görüşme sırasında açılınca kulağa değip kapanıyordu. Hepsi düzeltilmiş tek paket imzalatılacak.
+- **(1 Ara) ARAMA AKIŞI DÜZELTMELERİ — YAPILDI (imza + telefon testi bekliyor):**
+  - Arama sırası: `call_queue_p(uid, prefs)` tek kaynak; Lead'ler sayfasında "Arama sırası" sekmesi (`my_call_queue` RPC) kısayolun arayacağı sırayı numaralı gösterir. Sıralama tercihi "Herkes" görünümünde de kaydediliyor. (`041_queue_preview.sql`)
+  - Mac'te maraton kilidi kalktı (kilit sadece `pointer: coarse` cihazlarda); her sayfanın üstünde maraton şeridi + "Şu an aranan" kartı (`NowCalling`, `now_calling()` RPC, ekran açıkken 20 sn'de bir). (`042_now_calling.sql`)
+  - Yükleniyor ekranı: dönen ₺ madeni para + "Masada para var" satırları.
+  - Ayıklama: `leads.excluded_reason/excluded_at`; 75 yasak niş lead çıkarıldı (alkol, klinik/diş/fizyo/psikolog, veteriner/pet, kasap/kuruyemiş, emlak, kreş, seramik, takı); "Ayıklanan" sekmesinde görünür, durumu "yeni" yapınca geri gelir. Yeni eklenen lead'ler `lead_ban_reason()` tetikleyicisiyle otomatik ayıklanır. (`043_lead_ban.sql`)
+  - Numara doğrulama: 775 aranabilir lead'in telefonu Google Maps place_id ile karşılaştırıldı (scripts/demo/maps_phone.py mantığı, /tmp'de çalıştı). Farbake'nin Maps numarası listedekiyle AYNI çıktı → o vakada hata Google kaydında, bizde değil.
+  - Arama ekranında işletme adı: Kestirmeler "Add New Contact" numarayı değişken olarak ALAMIYOR (Cherri `newContact` telefonu düz metin yazıyor) → Scriptable betiği **"Parobita Kisi"** (`widget/ParobitaKisi.template.js`, `__TOKEN__`): kısayol her aramadan önce `scriptable:///x-callback-url/run?scriptName=Parobita%20Kisi&mode=add&...&x-success=shortcuts://` + `waitToReturn()`; "⏹ Seansı bitir" ve CRM Bugün'deki 🧹 butonu `mode=clean` ile red/geçersiz/ayıklanmış ve kopya kişileri siler (`sc_contact_status`, `044_contact_status.sql`). Kişilerin şirketi "Parobita Arama".
+  - Sonuç menüsü: her `call()` sonrası `waitToReturn()` — menü görüşme bitip Kestirmeler'e dönünce açılır. Test kısayolu: **Parobita Donus Testi** (`donus_test.cherri`, 05393801338'i arar).
+  - TEST EDİLMEDİ (telefon gerekli): x-callback dönüşü, waitToReturn davranışı, Scriptable rehber izni.
   2. **CleanMyMac'in ücretsiz muadili** (native Swift menü çubuğu uygulaması, sürekli tarama/polling YOK): disk haritası, önbellek/log temizliği, büyük-eski dosyalar, kopyalar, uygulama + artıkları kaldırma, açılış öğeleri, RAM/CPU/pil. Hep Çöp Sepeti'ne, kalıcı silme yok. Tam Disk Erişimi gerekebilir.
   3. **Canopy 2'nin ücretsiz muadili:** önce uygulamayı ve özelliklerini incele, sonra Mac Duo gibi hafif native uygulama. Yapılabilirlik inceleme sonrası söylenecek.
 - **(30 Kas) Rakip bildirimleri — CANLI** (`037_rival_notifications.sql`, cron `rival_notifications` her dakika): biri 90 dk aradan sonra aramaya başlayınca / maratona girince diğerine; biri son 1 saatte ≥10 arama yaparken diğeri 90 dk'dır aramıyorsa (10:00–19:30, 2 saatte bir); 50/100/150 arama eşiği; 20:15 gün sonu "Bugünü X kazandı" (arama, eşitse toplantı). Başka oturumun yazdığı kopya `038_rival_notify.sql` silindi, UYGULAMA.
