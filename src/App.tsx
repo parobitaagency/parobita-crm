@@ -237,26 +237,21 @@ function MoneyRain() {
   )
 }
 
-const LOAD_LINES = ['Bugün kimi arıyoruz?', 'Her arama bir adım', 'Toplantı al, demo hazır', 'Hedef 1.000.000 ₺']
 function Loading() {
   const [slow, setSlow] = useState(false)
-  const [li, setLi] = useState(0)
   useEffect(() => {
     const t = setTimeout(() => setSlow(true), 6000)
-    const r = setInterval(() => setLi((x) => (x + 1) % LOAD_LINES.length), 1400)
-    return () => { clearTimeout(t); clearInterval(r) }
+    return () => clearTimeout(t)
   }, [])
   return (
     <div className="login">
       <MoneyRain />
-      <div className="box loading-box">
-      <p className="load-line" key={li}>{LOAD_LINES[li]}</p>
       {slow && (
-        <>
+        <div className="box loading-box">
           <p className="faint" style={{ fontSize: 13 }}>Uzun sürdü. İnternet bağlantını kontrol et ya da önbelleği temizle.</p>
           <button className="btn" onClick={hardReload}>Önbelleği temizle ve yenile</button>
-        </>
+        </div>
       )}
-    </div></div>
+    </div>
   )
 }
