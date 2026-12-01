@@ -4,12 +4,14 @@ import { useSession } from '../lib/session'
 import LeadPanel, { type Outcome } from '../components/LeadPanel'
 import { dirUrl, fmtKm, geocodeMissing, km, useBase, type Pt } from '../lib/geo'
 
-type View = 'aranacak' | 'tekrar' | 'toplanti' | 'tumu'
+type View = 'sira' | 'aranacak' | 'tekrar' | 'toplanti' | 'tumu' | 'ayiklanan'
 const VIEWS: { k: View; l: string }[] = [
+  { k: 'sira', l: 'Arama sırası' },
   { k: 'aranacak', l: 'Aranacaklar' },
   { k: 'tekrar', l: 'Tekrar aranacak' },
   { k: 'toplanti', l: 'Toplantı' },
   { k: 'tumu', l: 'Tümü' },
+  { k: 'ayiklanan', l: 'Ayıklanan' },
 ]
 const PAGE = 100
 const CHIPS: LeadStatus[] = ['yeni', 'acmadi', 'sonra_ara', 'wp', 'uzun_vade', 'red', 'toplanti', 'musteri', 'gecersiz']
@@ -23,7 +25,7 @@ const shortDate = (iso: string | null) =>
 
 export default function Leads() {
   const { me, people, refreshBadges } = useSession()
-  const [view, setView] = useState<View>('aranacak')
+  const [view, setView] = useState<View>('sira')
   const [who, setWho] = useState<string>(me?.id ?? 'all')
   const [niche, setNiche] = useState('')
   const [q, setQ] = useState('')
@@ -53,17 +55,20 @@ export default function Leads() {
   }
   useEffect(() => { if (sort === 'konum') askLocation() }, [sort]) // eslint-disable-line react-hooks/exhaustive-deps
   const mineView = who === me?.id
-  // Arama seansı (kısayol) bu sıralama ve filtrelerle arasın
-  useEffect(() => {
-    if (!me) return // "Herkes" görünümünde de kaydet: kısayol zaten sadece kişinin kendi lead'lerini arar
+  // Arama seansı (kısayol) bu sıralama ve filtrelerle arasın; "Arama sırası" sekmesi de aynı tercihle sunucudan gelir
+  const buildPrefs = useCallback(() => {
     const prefs: Record<string, unknown> = { sort: sort === 'konum' ? 'yakin' : sort === 'varsayilan' ? 'liste' : sort }
     if (niche) prefs.niche = niche
     if (district) prefs.district = district
     const callable = statuses.filter((x) => ['yeni', 'acmadi', 'sonra_ara', 'wp', 'uzun_vade'].includes(x))
     if (callable.length) prefs.statuses = callable
     if (sort === 'konum' && here) { prefs.olat = here.lat; prefs.olng = here.lng }
-    supabase.from('profiles').update({ call_prefs: prefs }).eq('id', me.id).then(() => {})
-  }, [me, sort, niche, district, statuses, here])
+    return prefs
+  }, [sort, niche, district, statuses, here])
+  useEffect(() => {
+    if (!me) return // "Herkes" görünümünde de kaydet: kısayol zaten sadece kişinin kendi lead'lerini arar
+    supabase.from('profiles').update({ call_prefs: buildPrefs() }).eq('id', me.id).then(() => {})
+  }, [me, buildPrefs])
   useEffect(() => {
     localStorage.setItem('pb-lf-st', JSON.stringify(statuses)); localStorage.setItem('pb-lf-dist', JSON.stringify(district))
     localStorage.setItem('pb-lf-date', JSON.stringify(dateF)); localStorage.setItem('pb-lf-sort', JSON.stringify(sort))
@@ -96,10 +101,19 @@ export default function Leads() {
   }, [who, niche, district, rows])
 
   const load = useCallback(async () => {
+    if (view === 'sira' && me && !q.trim()) {
+      const { data } = await supabase.rpc('my_call_queue', { prefs: buildPrefs(), lim: limit })
+      const list = (data ?? []) as Lead[]
+      setRows(list); setTotal(list.length)
+      geocodeMissing(list as never, (id, p) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r))))
+      return
+    }
     let query = supabase.from('leads').select('*', { count: 'exact' })
-    if (who !== 'all') query = query.eq('assigned_to', who)
+    if (view === 'sira' && me) query = query.eq('assigned_to', me.id)
+    else if (who !== 'all') query = query.eq('assigned_to', who)
+    query = view === 'ayiklanan' ? query.not('excluded_reason', 'is', null) : query.is('excluded_reason', null)
     if (statuses.length) query = query.in('status', statuses)
-    else if (view === 'aranacak') query = query.in('status', ['yeni', 'acmadi'])
+    else if (view === 'aranacak' || view === 'sira') query = query.in('status', ['yeni', 'acmadi'])
     else if (view === 'tekrar') query = query.in('status', ['sonra_ara', 'wp', 'uzun_vade'])
     else if (view === 'toplanti') query = query.in('status', ['toplanti', 'musteri'])
     if (niche) query = query.eq('niche', niche)
@@ -134,7 +148,7 @@ export default function Leads() {
     setRows(list)
     geocodeMissing(list as never, (id, p) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r))))
     setTotal(count ?? 0)
-  }, [who, view, niche, q, limit, statuses, district, dateF, sort, origin?.lat, origin?.lng])
+  }, [who, view, niche, q, limit, statuses, district, dateF, sort, origin?.lat, origin?.lng, me, buildPrefs])
 
   useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t) }, [load, q])
   useEffect(() => setLimit(PAGE), [who, view, niche, q, statuses, district, dateF, sort])
@@ -145,7 +159,7 @@ export default function Leads() {
     if (s === l.status) return
     if (s === 'toplanti' || s === 'sonra_ara' || s === 'wp' || s === 'uzun_vade') { setOpen({ lead: l, outcome: s }); return }
     if (s === 'yeni') {
-      await supabase.from('leads').update({ status: 'yeni' }).eq('id', l.id)
+      await supabase.from('leads').update({ status: 'yeni', excluded_reason: null, excluded_at: null } as never).eq('id', l.id)
     } else {
       await supabase.from('calls').insert({ lead_id: l.id, user_id: me!.id, outcome: s })
     }
@@ -241,9 +255,11 @@ export default function Leads() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((l) => (
+            {rows.map((l, i) => (
               <tr key={l.id}>
                 <td className="sticky name">
+                  {view === 'sira' && !q.trim() && <span className="qnum">{i + 1}</span>}
+                  {view === 'ayiklanan' && <span className="muted" style={{ display: 'block', fontSize: 11 }}>{(l as Lead & { excluded_reason?: string }).excluded_reason}</span>}
                   {l.phone ? <a className="call-link" href={telHref(l.phone)}>{l.business_name}</a> : l.business_name}
                 </td>
                 <td className="nowrap">{l.phone ? <a className="call-link muted" href={telHref(l.phone)}>{l.phone}</a> : ''}</td>

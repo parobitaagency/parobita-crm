@@ -1,5 +1,6 @@
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from './lib/session'
+import NowCalling from './components/NowCalling'
 import { supabase } from './lib/supabase'
 import { useEffect, useRef, useState } from 'react'
 import { hardReload } from './components/ErrorBoundary'
@@ -43,7 +44,9 @@ export default function App() {
 
   const warn = badges.missing + badges.awaiting
 
-  if (marathon)
+  // Maraton kilidi sadece telefonda: Mac'te CRM açık kalsın (aranan işletmeye bakabilmek için)
+  const isPhone = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches
+  if (marathon && isPhone)
     return (
       <div className="login"><div className="box" style={{ textAlign: 'center' }}>
         <div style={{ fontSize: 48 }}>🏃</div>
@@ -52,13 +55,14 @@ export default function App() {
         <div className="progress" style={{ marginBottom: 20 }}><div style={{ width: `${(marathon.done / marathon.target) * 100}%` }} /></div>
         <p className="muted">{marathon.target - marathon.done} arama kaldı. Bitmeden buradan çıkış yok.</p>
         <a className="btn primary big" style={{ width: '100%' }} href="shortcuts://run-shortcut?name=Parobita%20Ara">▶ Devam et</a>
+        <div style={{ marginTop: 16, textAlign: 'left' }}><NowCalling /></div>
       </div></div>
     )
 
-  return <Shell warn={warn} name={me.full_name} />
+  return <Shell warn={warn} name={me.full_name} marathon={marathon} />
 }
 
-function Shell({ warn, name }: { warn: number; name: string }) {
+function Shell({ warn, name, marathon }: { warn: number; name: string; marathon: { done: number; target: number } | null }) {
   const loc = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const [scrolled, setScrolled] = useState(false)
@@ -164,6 +168,10 @@ function Shell({ warn, name }: { warn: number; name: string }) {
       </aside>
       <div className="topbar" aria-hidden={!scrolled}><span>{NAV[idx]?.label}</span></div>
       <main className="main" ref={mainRef}>
+        <div className="now-wrap">
+          {marathon && <div className="marathon-bar">🏃 Maraton {marathon.done}/{marathon.target}<span><i style={{ width: `${(marathon.done / marathon.target) * 100}%` }} /></span></div>}
+          <NowCalling compact />
+        </div>
         <div className={'route dir-' + dir} key={loc.pathname}>
           <Routes location={loc}>
             <Route path="/" element={<Today />} />
@@ -180,12 +188,22 @@ function Shell({ warn, name }: { warn: number; name: string }) {
   )
 }
 
+const LOAD_LINES = ['Masada para var', 'Her arama bir adım', 'Toplantı al, demo hazır', 'Hedef 1.000.000 ₺']
 function Loading() {
   const [slow, setSlow] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setSlow(true), 6000); return () => clearTimeout(t) }, [])
+  const [li, setLi] = useState(0)
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 6000)
+    const r = setInterval(() => setLi((x) => (x + 1) % LOAD_LINES.length), 1400)
+    return () => { clearTimeout(t); clearInterval(r) }
+  }, [])
   return (
-    <div className="login"><div className="box" style={{ textAlign: 'center' }}>
-      <p className="muted">Yükleniyor…</p>
+    <div className="login"><div className="box loading-box">
+      <div className="coin-stage" aria-hidden="true">
+        <div className="coin"><span className="coin-face">₺</span><span className="coin-face back">₺</span></div>
+        <div className="coin-shadow" />
+      </div>
+      <p className="load-line" key={li}>{LOAD_LINES[li]}</p>
       {slow && (
         <>
           <p className="faint" style={{ fontSize: 13 }}>Uzun sürdü. İnternet bağlantını kontrol et ya da önbelleği temizle.</p>

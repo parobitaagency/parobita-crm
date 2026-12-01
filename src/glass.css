@@ -547,3 +547,38 @@ body::after {
 .m-photos img { height: 92px; width: auto; border-radius: 10px; flex: none; scroll-snap-align: start; cursor: zoom-in; object-fit: cover; }
 .m-photo-big { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .m-photo-big img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+.qnum { display: inline-flex; min-width: 22px; height: 18px; padding: 0 5px; margin-right: 6px; border-radius: 9px; font-size: 11px; font-weight: 600;
+  align-items: center; justify-content: center; background: var(--bg-active); color: var(--text-2); font-variant-numeric: tabular-nums; vertical-align: 1px; }
+
+/* ── Şu an aranan + maraton şeridi ─────────────────────────── */
+.now-wrap { display: flex; flex-direction: column; gap: 8px; padding: 0 0 4px; }
+.now-wrap:empty { display: none; }
+.now-calling { border-radius: var(--r); padding: 12px 14px; cursor: pointer; background: var(--glass); border: 0.5px solid var(--glass-edge);
+  box-shadow: var(--glass-hi); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); animation: whenIn .5s var(--spring) backwards; }
+.nc-top { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-2); text-transform: none; }
+.nc-dot { width: 7px; height: 7px; border-radius: 50%; background: #30d158; box-shadow: 0 0 0 0 rgba(48,209,88,.6); animation: ncPulse 1.6s infinite; }
+@keyframes ncPulse { 70% { box-shadow: 0 0 0 7px rgba(48,209,88,0); } 100% { box-shadow: 0 0 0 0 rgba(48,209,88,0); } }
+.nc-name { font-size: 19px; font-weight: 650; letter-spacing: -.3px; margin-top: 2px; }
+.nc-sub { font-size: 13px; color: var(--text-2); }
+.nc-more { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 13px; }
+.nc-why { padding: 6px 8px; border-radius: 8px; background: var(--bg-active); }
+.marathon-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 12px; background: var(--glass); border: .5px solid var(--glass-edge); }
+.marathon-bar span { flex: 1; height: 4px; border-radius: 2px; background: var(--bg-active); overflow: hidden; }
+.marathon-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width .6s var(--spring); }
+
+/* ── Yükleniyor: dönen lira ─────────────────────────── */
+.loading-box { text-align: center; }
+.coin-stage { position: relative; height: 120px; display: flex; align-items: center; justify-content: center; perspective: 600px; }
+.coin { position: relative; width: 78px; height: 78px; transform-style: preserve-3d; animation: coinSpin 2.4s cubic-bezier(.45,.05,.35,1) infinite; }
+.coin-face { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 700;
+  color: #6b4e0f; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: radial-gradient(circle at 32% 28%, #fff6cf 0%, #f1cf6a 28%, #d6a632 62%, #a87b17 100%);
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,.35), inset 0 -4px 8px rgba(0,0,0,.18), 0 6px 18px rgba(214,166,50,.25); }
+.coin-face.back { transform: rotateY(180deg); }
+.coin-shadow { position: absolute; bottom: 8px; width: 54px; height: 8px; border-radius: 50%; background: rgba(0,0,0,.25); filter: blur(4px); animation: coinShadow 2.4s ease-in-out infinite; }
+@keyframes coinSpin { 0% { transform: rotateY(0) translateY(0); } 50% { transform: rotateY(180deg) translateY(-10px); } 100% { transform: rotateY(360deg) translateY(0); } }
+@keyframes coinBob { 0%,100% { margin-top: 0; } 50% { margin-top: -12px; } }
+@keyframes coinShadow { 0%,100% { transform: scale(1); opacity: .5; } 50% { transform: scale(.7); opacity: .25; } }
+.load-line { margin: 6px 0 0; font-size: 15px; font-weight: 500; color: var(--text-2); animation: lineIn .5s var(--spring) backwards; }
+@keyframes lineIn { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .coin, .coin-shadow { animation: none; } }
