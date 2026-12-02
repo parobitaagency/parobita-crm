@@ -11,12 +11,22 @@ const KEY = 'sb_publishable_-cMxpW6ET4taE0in1oE7iw_sDDVtR4m'
 interface Msg { role: 'user' | 'assistant'; content: string; pending?: { id: string; label: string; state?: 'ok' | 'no' | 'busy' }[] }
 interface Req { id: number; user_id: string; request: string; summary: string; status: string; created_at: string }
 
-async function call(body: unknown) {
-  const token = (await supabase.auth.getSession()).data.session?.access_token
+async function call(body: unknown): Promise<{ reply?: string; error?: string; pending?: { id: string; label: string }[] }> {
   if (!navigator.onLine) return { reply: 'İnternet yok. Asistan internet gelince çalışır.' }
-  // offlineFetch'i atla: asistan çağrısı kuyruğa girmemeli
-  const r = await fetch(FN, { method: 'POST', headers: { Authorization: `Bearer ${token}`, apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  try { return await r.json() } catch { return { reply: 'Şu an cevap veremedim.' } }
+  const ac = new AbortController()
+  const timer = setTimeout(() => ac.abort(), 45000)
+  try {
+    const sess = await Promise.race([supabase.auth.getSession(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error('oturum')), 8000))])
+    const token = sess.data.session?.access_token
+    if (!token) return { reply: 'Oturum bulunamadı, uygulamayı kapatıp aç.' }
+    // offlineFetch'i atla: asistan çağrısı kuyruğa girmemeli
+    const r = await fetch(FN, { method: 'POST', signal: ac.signal, headers: { Authorization: `Bearer ${token}`, apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const txt = await r.text()
+    try { return JSON.parse(txt) } catch { return { reply: `Sunucu hatası (${r.status}).` } }
+  } catch (e) {
+    const m = (e as Error).name === 'AbortError' ? 'Cevap 45 saniyede gelmedi.' : (e as Error).message === 'oturum' ? 'Oturum okunamadı.' : 'Sunucuya ulaşılamadı.'
+    return { reply: `${m} VPN/WARP açıksa kapatıp tekrar dene.` }
+  } finally { clearTimeout(timer) }
 }
 
 const md = (s: string) => s.split('\n').map((line, i) => {
@@ -57,7 +67,7 @@ export default function Asistan() {
     const p = msgs[mi].pending![pi]
     setMsgs((m) => m.map((x, i) => (i === mi ? { ...x, pending: x.pending!.map((y, j) => (j === pi ? { ...y, state: 'busy' } : y)) } : x)))
     const r = await call({ confirm: p.id, ok })
-    setMsgs((m) => [...m.map((x, i) => (i === mi ? { ...x, pending: x.pending!.map((y, j) => (j === pi ? { ...y, state: ok ? 'ok' as const : 'no' as const } : y)) } : x)), { role: 'assistant' as const, content: r.reply }])
+    setMsgs((m) => [...m.map((x, i) => (i === mi ? { ...x, pending: x.pending!.map((y, j) => (j === pi ? { ...y, state: ok ? 'ok' as const : 'no' as const } : y)) } : x)), { role: 'assistant' as const, content: r.reply ?? r.error ?? 'Hata' }])
     if (ok) loadReqs()
   }
   const setReq = async (id: number, status: string) => {
