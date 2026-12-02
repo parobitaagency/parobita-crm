@@ -40,7 +40,7 @@ export default function IdleNudge() {
   }, [url])
 
   if (!url || !uid || marathon) return null
-  const close = () => { setClosing(true); setTimeout(() => setUrl(null), 320) }
+  const close = () => { setClosing(true); setTimeout(() => { setUrl(null); setClosing(false); setMuted(true) }, 320) }
 
   return (
     <div className={'nudge' + (closing ? ' out' : '')} onClick={close}
