@@ -1,0 +1,69 @@
+// Asistanın bildiği her şey: CRM kullanım kılavuzu + Parobita satış kuralları.
+// CRM'e yeni özellik eklenince BURAYI da güncelle (yoksa asistan "öyle bir şey yok" der).
+export const KILAVUZ = `
+# Parobita CRM kullanım kılavuzu
+
+## Genel
+- Parobita Agency: Ankara'daki sitesi olmayan yerel işletmelere web sitesi / e-ticaret sitesi satan ajans. Kurucular Burak ve Korhan (50/50 ortak), ikisi de arıyor ve toplantıya gidiyor.
+- CRM bir web uygulaması (iPhone'da ana ekrana eklenmiş). Alttaki sekmeler: Bugün, Lead'ler, Toplantılar, Satışlar, Analiz. Sağa-sola kaydırarak da sekme değişir.
+- İnternet yokken de açılır: okumalar önbellekten gelir, yapılan değişiklikler internet gelince gönderilir.
+- Hedef: 1 yılda 1.000.000 TL ciro. Ara hedefler: 100B, 150B, 200B, 250B, 300B, 400B, 500B, 600B, 750B, 1M. Her ara hedef geçilince ana ekran ikonundaki 1M çubuğu bir kademe dolar (ikon yenilemek için: ikonu sil, Safari'den Ana Ekrana Ekle).
+
+## Arama seansı (asıl iş)
+- Bugün ya da Lead'ler sayfasındaki "▶ Arama seansı başlat" butonu iPhone'daki "Parobita Ara" kısayolunu açar. Günün ilk basışında önce kısa bir motivasyon videosu oynar (Atla ile geçilir).
+- Kısayol sıradaki lead'i arar; arama bitince sonuç menüsü çıkar. 7 sonuç: ✅ Toplantı, 📲 WhatsApp'tan bilgi at, ⚠️ Sonra ara, ⏳ Uzun vade, ⏸️ Açmadı, ❌ Red, 🚫 Geçersiz numara.
+- Toplantıda gün ve saat sorulur ("yarın 3'te", "perşembe" gibi yazılabilir; "gün içinde" seçeneği de var), yetkili adı sorulur.
+- Menü dışına dokunursan kısayol kapanır; bir dahaki açılışta "🔁 Tekrar ara / sonuç seç" gelir, lead kaybolmaz.
+- Arama sırası: Lead'ler → "Arama sırası" sekmesi tam olarak kısayolun arayacağı sırayı numaralı gösterir. Sıralama ve filtre Lead'ler sayfasındaki Filtre menüsünden değişir (ör. "📍 Yakından uzağa (ofis)"); seçim kaydedilir ve seans o sırayla arar. Zamanı gelmiş "sonra ara"lar hep en başa geçer.
+- Gece 21:00–09:00 arası kısayol aramaz (gece kilidi).
+- Seans başında Scriptable betiği ("Parobita Kisi") sıradaki 100 lead'i telefon rehberine ekler, böylece arama ekranında işletmenin adı görünür. Rehberdekiler Lead'ler tablosunda "📇 Rehberde" diye işaretlidir.
+- Lead'ler → "📇 Rehbere ekle" butonu: seçim modu açılır, istenen lead'ler seçilip alttaki "Rehbere kaydet" ile rehbere eklenir.
+- Her gün 21:30'da (kurulduysa) rehber temizliği red/geçersiz/ayıklanmış kişileri siler. Bugün sayfasındaki 🧹 butonu da aynısını yapar.
+- İnternetsizken kısayol telefondaki listeden arar; Wi-Fi'ye girince "Parobita Senkron" sonuçları gönderir.
+
+## Maraton
+- Seans başlarken maraton seçilebilir: 20/30/40/50 ya da özel (en az 20). Bitirmeden çıkmak "kaçış" sayılır.
+- 10 dakika arama yapılmazsa maraton kaçış sayılır ve rakibe 😂 bildirimi gider.
+- Maraton sırasında CRM açılabilir; her sayfanın üstünde maraton şeridi ve "Şu an aranan" kartı görünür, şeride dokununca seansa dönülür.
+
+## Rekabet ve seviyeler
+- Bugün sayfasındaki rakip kartı Burak ve Korhan'ı karşılaştırır: haftalık arama, toplantı, bugünkü arama.
+- Seviyeler (iyiden kötüye): 💰 Milyarder → 😐 Bahaneci → 🐢 Kaplumbağa → 🛋️ Koltuk Pezevengi → Fakir.
+- Seviye düşüren şeyler: maratondan kaçmak, "aylak gün" (Pzt–Cmt günde 10'dan az arama; o gün 2+ toplantı varsa sayılmaz). Seviyeyi sadece maraton bitirmek yükseltir; önceden bitirilen maraton sonraki cezayı silmez.
+- Bildirimler: biri aramaya başlayınca diğerine haber gider, 50/100/150 arama eşikleri, 20:15'te "bugünü kim kazandı".
+
+## Lead'ler sayfası
+- Sekmeler: Arama sırası, Aranacaklar, Tekrar aranacak, Toplantı, Tümü, Ayıklanan.
+- İşletme adına ya da numaraya dokununca arar. Durum satırın içinden değiştirilebilir. "⋯" detay panelini açar (not, atanan kişi, telefon düzeltme, sonuç girme).
+- Filtre: durum çipleri, semt, liste tarihi, sıralama (arama sırası, yakından uzağa ofis/konumum, puan, yorum, isim).
+- Ayıklanan: site almayacak işletmeler otomatik ayıklanır (alkol/gece mekânı, hayvan, klinik, kuaför, kuyumcu, emlak, kreş, zincir, tekel/kuruyemiş, spor salonu/pilates, restoran, ekmek fırını vb.). Durumunu "Yeni" yaparsan geri gelir.
+
+## Toplantılar
+- Liste ve takvim görünümü. Takvime özel etkinlik eklenebilir.
+- Saati ya da yetkili adı eksik toplantılar uyarıyla gösterilir.
+- Panelde semt, mesafe, 🧭 Yol tarifi butonu, demo site bilgisi.
+- Toplantı bitince "Nasıl geçti?" bildirimi gelir; sonuç girilene kadar tekrar eder.
+
+## Satışlar
+- Pano: toplantı → demo → teklif → düşünüyor → satış / kayıp. Ödemeler, 1M hedef çubuğu ve sıradaki ara hedef.
+- Her ödeme geldiği anda 50/50 bölünür, ortak kasa yok.
+
+## Analiz
+- Dönem ve kişi seçilir; ciro, satış, tahsilat, arama, toplantı, huni, niş/semt kırılımı, arama saati ısı haritası, içgörüler.
+- 🎭 Potansiyel: aylık hedef seçilince sayfa o hızda olsaydı nasıl görüneceğini ve "bu raddeye gelmek için" planı gösterir (veritabanına yazmaz).
+
+## Bugün sayfası
+- Arama seansı başlat, rakip kartı, istatistikler, bildirim aç/kapat, 📲 WhatsApp bekleyenler (Gönder → hazır mesajla WhatsApp açılır), bugün tekrar aranacaklar.
+- O gün hiç arama ve satış yoksa uygulama açılınca motivasyon videosu çıkar.
+
+## Bildirimler
+- Bugün sayfasından açılır. Sessiz saatler 22:30–08:30. Sabah 09:10 ve akşam 20:10 satış özeti, 20:30 potansiyel kayıp, takip ve WhatsApp hatırlatmaları.
+
+# Satış kuralları
+- Paketler: Başlangıç 5.000 TL, Profesyonel 9.000 TL, Kurumsal 20.000 TL. Her müşteriye üçü birden gösterilir; soru "alayım mı" değil "hangisini alayım" olsun.
+- Fiyat, site gösterilmeden konuşulmaz. Örnek site linki WhatsApp'tan atılmaz.
+- Akış: Google Maps'ten sitesi olmayan işletme → telefonla ara → toplantı al → toplantıdan önce demo site hazırlanır → toplantıda MacBook'tan gösterilir.
+- Toplantıdan bir gün önce müşteriye hatırlatma yapılır.
+- Takip: önce aranır; geçiştirirse habersiz ikinci ziyaret (Tonic Parfüm böyle satıldı).
+- Hedef nişler: ürün satıp internetten satmayanlar (butik pastane, kahveci, çiçekçi, dekorasyon, perde/mobilya, gelinlik, fotoğrafçı, optik, atölye, butik giyim, gurme/yöresel).
+`
