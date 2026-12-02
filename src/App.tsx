@@ -1,5 +1,6 @@
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from './lib/session'
+import IdleNudge from './components/IdleNudge'
 import NowCalling from './components/NowCalling'
 import { supabase } from './lib/supabase'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -45,7 +46,7 @@ export default function App() {
   const warn = badges.missing + badges.awaiting
 
   // Maraton kilidi yok: CRM'e girmek de aramanın parçası. Üstte maraton şeridi + Şu an aranan kartı görünür.
-  return <Shell warn={warn} name={me.full_name} marathon={marathon} />
+  return <><Shell warn={warn} name={me.full_name} marathon={marathon} />{!marathon && <IdleNudge />}</>
 }
 
 function Shell({ warn, name, marathon }: { warn: number; name: string; marathon: { done: number; target: number } | null }) {
