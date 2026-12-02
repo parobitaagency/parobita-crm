@@ -198,7 +198,11 @@ export default function Leads() {
         <div className="page-icon">☎︎</div>
         <h1 className="title">Lead’ler</h1>
         <div className="subtitle">{total.toLocaleString('tr-TR')} kayıt</div>
-        <a className="btn primary" style={{ marginTop: 12 }} href="shortcuts://run-shortcut?name=Parobita%20Ara">▶ Arama seansı başlat</a>
+        <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+          <a className="btn primary" href="shortcuts://run-shortcut?name=Parobita%20Ara">▶ Arama seansı başlat</a>
+          <button className={'btn' + (selMode ? ' primary' : '')} onClick={() => (selMode ? exitSel() : setSelMode(true))}>{selMode ? 'Seçimi bitir' : '📇 Rehbere ekle'}</button>
+        </div>
+        {selMode && <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>Eklemek istediklerine dokun, alttaki “Rehbere kaydet”e bas.</div>}
       </div>
 
       <div className="toolbar">
@@ -207,7 +211,6 @@ export default function Leads() {
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
           Filtre{activeF ? ` · ${activeF}` : ''}
         </button>
-        <button className={'tab' + (selMode ? ' on' : '')} onClick={() => (selMode ? exitSel() : setSelMode(true))}>{selMode ? 'Vazgeç' : 'Seç'}</button>
         <span className="spacer" />
         {me?.role === 'owner' && (
           <select className="filter" value={who} onChange={(e) => setWho(e.target.value)}>
