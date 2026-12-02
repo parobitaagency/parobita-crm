@@ -26,15 +26,24 @@ export default function IdleNudge() {
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
 
+  // Önce sesli oynatmayı dene; iOS izin vermezse sessiz başlar ve ekrana ilk dokunuşta sesli baştan başlar
+  useEffect(() => {
+    const v = vid.current
+    if (!url || !v) return
+    v.muted = false
+    v.play().then(() => setMuted(false)).catch(() => { v.muted = true; setMuted(true); v.play().catch(() => {}) })
+  }, [url])
+
   if (!url) return null
   const close = () => { setClosing(true); setTimeout(() => setUrl(null), 320) }
   const unmute = () => { const v = vid.current; if (!v) return; v.muted = !v.muted; setMuted(v.muted); if (!v.muted) { v.currentTime = 0; v.play() } }
 
   return (
-    <div className={'nudge' + (closing ? ' out' : '')} onClick={close}>
+    <div className={'nudge' + (closing ? ' out' : '')} onClick={close}
+      onPointerDownCapture={() => { const v = vid.current; if (v && v.muted) { v.muted = false; setMuted(false); v.currentTime = 0; v.play().catch(() => {}) } }}>
       <div className="nudge-card" onClick={(e) => e.stopPropagation()}>
-        <video ref={vid} src={url} autoPlay muted playsInline loop onClick={unmute} />
-        {muted && <button className="nudge-sound" onClick={unmute}>🔊 Sesi aç</button>}
+        <video ref={vid} src={url} playsInline loop onClick={unmute} />
+        {muted && <button className="nudge-sound" onClick={(e) => e.stopPropagation()}>🔊 Sesi aç</button>}
         <div className="nudge-title">Bugün daha hiç aramadın.</div>
         <a className="btn primary big" href="shortcuts://run-shortcut?name=Parobita%20Ara" onClick={close}>▶ Aramaya başla</a>
         <button className="btn ghost" onClick={close}>Sonra</button>
