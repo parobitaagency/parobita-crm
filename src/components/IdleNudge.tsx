@@ -36,13 +36,12 @@ export default function IdleNudge() {
 
   if (!url) return null
   const close = () => { setClosing(true); setTimeout(() => setUrl(null), 320) }
-  const unmute = () => { const v = vid.current; if (!v) return; v.muted = !v.muted; setMuted(v.muted); if (!v.muted) { v.currentTime = 0; v.play() } }
 
   return (
     <div className={'nudge' + (closing ? ' out' : '')} onClick={close}
       onPointerDownCapture={() => { const v = vid.current; if (v && v.muted) { v.muted = false; setMuted(false); v.currentTime = 0; v.play().catch(() => {}) } }}>
       <div className="nudge-card" onClick={(e) => e.stopPropagation()}>
-        <video ref={vid} src={url} playsInline loop onClick={unmute} />
+        <video ref={vid} src={url} playsInline loop />
         {muted && <button className="nudge-sound" onClick={(e) => e.stopPropagation()}>🔊 Sesi aç</button>}
         <div className="nudge-title">Bugün daha hiç aramadın.</div>
         <a className="btn primary big" href="shortcuts://run-shortcut?name=Parobita%20Ara" onClick={close}>▶ Aramaya başla</a>
