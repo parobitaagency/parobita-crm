@@ -8,7 +8,8 @@ const URL_ = Deno.env.get('SUPABASE_URL')!
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
-const MODELS = [Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-flash-lite-latest'].filter(Boolean) as string[]
+// lite: ~0,6 sn ve ücretsiz kotası en geniş; diğerleri yedek
+const MODELS = [Deno.env.get('GEMINI_MODEL'), 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3-flash-preview'].filter(Boolean) as string[]
 const HOUR_LIMIT = 30, DAY_LIMIT = 150, MAX_ROUNDS = 5
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
@@ -58,18 +59,38 @@ Kurallar:
 ${KILAVUZ}`
 }
 
-async function callGemini(body: unknown) {
+const TRACE: string[] = []
+let GOOD: string | null = null // sıcak instance'ta çalışan modeli hatırla (başarısız denemeleri atla)
+const thinkCfg = (m: string) => (m.includes('2.5') ? { thinkingBudget: 0 } : { thinkingLevel: 'low' })
+async function callGemini(body: Record<string, any>) {
   let last = '', limited = 0
-  for (const m of MODELS) {
+  const order = GOOD ? [GOOD, ...MODELS.filter((m) => m !== GOOD)] : MODELS
+  for (const m of order) {
+    const b = { ...body, generationConfig: { ...(body.generationConfig ?? {}), thinkingConfig: thinkCfg(m) } }
+    const t0 = Date.now()
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body),
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(b),
     })
-    if (r.ok) return await r.json()
+    TRACE.push(`${m} ${r.status} ${Date.now() - t0}ms`)
+    if (r.ok) { GOOD = m; return await r.json() }
     last = `${r.status} ${(await r.text()).slice(0, 300)}`
+    if (GOOD === m) GOOD = null
     if (r.status === 429) { limited++; continue } // her modelin ücretsiz kotası ayrı → sıradakini dene
     if (![400, 404, 500, 503].includes(r.status)) break // yoğunluk/model yok → sıradaki modeli dene
   }
   throw new Error(limited ? 'LIMIT' : last)
+}
+
+// Sık sorulanlar için güncel durum (araç turu gerektirmeden tek seferde cevap)
+async function snapshot(c: Ctx) {
+  const [st, mt, q, rev] = await Promise.all([
+    readTool(c, 'istatistik', { donem: 'bugun', kisi: 'herkes' }),
+    readTool(c, 'toplantilar', { aralik: 'gelecek' }),
+    readTool(c, 'arama_sirasi', { adet: 5 }),
+    c.adm.from('deals').select('amount').eq('stage', 'satis'),
+  ])
+  const total = (rev.data ?? []).reduce((a, d) => a + Number(d.amount), 0)
+  return JSON.stringify({ bugun: st, yaklasan_toplantilar: Array.isArray(mt) ? mt.slice(0, 8) : mt, arama_sirasi_ilk5: q, toplam_ciro: total })
 }
 
 // ---- araçların yürütülmesi ----
@@ -101,7 +122,7 @@ async function readTool(c: Ctx, name: string, a: Record<string, unknown>) {
     return (data ?? []).map((l) => ({ id: l.id, ad: l.business_name, tel: l.phone, durum: STATUS_TR[l.status] ?? l.status, semt: l.district, tekrar_ara: l.call_back_at, not: l.notes?.slice(0, 200), ayiklandi: l.excluded_reason, kimin: l.assigned_to ? nameOf(c, l.assigned_to) : null }))
   }
   if (name === 'toplantilar') {
-    let qb = c.db.from('meetings').select('scheduled_at,time_flex,contact_name,notes,outcome,leads(business_name,district,phone)').order('scheduled_at')
+    let qb = c.db.from('meetings').select('scheduled_at,time_flex,contact_name,notes,status,leads(business_name,district,phone)').order('scheduled_at')
     const r = a.aralik
     if (r === 'bugun') qb = qb.gte('scheduled_at', dayStart().toISOString()).lt('scheduled_at', dayStart(1).toISOString())
     else if (r === 'yarin') qb = qb.gte('scheduled_at', dayStart(1).toISOString()).lt('scheduled_at', dayStart(2).toISOString())
@@ -110,7 +131,7 @@ async function readTool(c: Ctx, name: string, a: Record<string, unknown>) {
     else qb = qb.gte('scheduled_at', new Date().toISOString())
     const { data, error } = await qb.limit(15)
     if (error) return { hata: error.message }
-    return (data ?? []).map((m: Record<string, any>) => ({ isletme: m.leads?.business_name, semt: m.leads?.district, zaman: m.scheduled_at ? tz(new Date(m.scheduled_at), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + (m.time_flex ? ' (gün içinde)' : '') : 'tarih yok', yetkili: m.contact_name, not: m.notes, sonuc: m.outcome }))
+    return (data ?? []).map((m: Record<string, any>) => ({ isletme: m.leads?.business_name, semt: m.leads?.district, zaman: m.scheduled_at ? tz(new Date(m.scheduled_at), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + (m.time_flex ? ' (gün içinde)' : '') : 'tarih yok', yetkili: m.contact_name, not: m.notes, durum: m.status }))
   }
   if (name === 'tekrar_aranacaklar') {
     let qb = c.db.from('leads').select('id,business_name,status,call_back_at,phone').in('status', ['sonra_ara', 'wp', 'uzun_vade']).eq('assigned_to', c.uid).order('call_back_at', { nullsFirst: true })
@@ -199,14 +220,13 @@ Deno.serve(async (req) => {
   if (!token) return json({ error: 'Giriş gerekli.' }, 401)
   const db = createClient(URL_, ANON, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } })
   const adm = createClient(URL_, SERVICE, { auth: { persistSession: false } })
-  const { data: u } = await db.auth.getUser(token)
+  const [{ data: u }, { data: people }] = await Promise.all([db.auth.getUser(token), adm.from('profiles').select('id,full_name')])
   if (!u?.user) return json({ error: 'Giriş gerekli.' }, 401)
   const uid = u.user.id
-  const { data: people } = await adm.from('profiles').select('id,full_name')
   const me = (people ?? []).find((p) => p.id === uid)
   if (!me) return json({ error: 'Profil yok.' }, 403)
   const c: Ctx = { db, adm, uid, people: people ?? [] }
-  let body: { text?: string; confirm?: string; ok?: boolean }
+  let body: { text?: string; confirm?: string; ok?: boolean; debug?: boolean }
   try { body = await req.json() } catch { return json({ error: 'Geçersiz istek.' }, 400) }
 
   // Onay kartı
@@ -231,15 +251,16 @@ Deno.serve(async (req) => {
   if (!KEY) return json({ error: 'Asistan şu an kapalı.' }, 503)
 
   // limitler (Gemini ücretsiz katmanını da korur)
-  const [{ count: h }, { count: d }] = await Promise.all([
+  const [{ count: h }, { count: d }, { data: hist }, snap] = await Promise.all([
     adm.from('ai_messages').select('id', { count: 'exact', head: true }).eq('user_id', uid).eq('role', 'user').gte('created_at', new Date(Date.now() - 3600000).toISOString()),
     adm.from('ai_messages').select('id', { count: 'exact', head: true }).eq('user_id', uid).eq('role', 'user').gte('created_at', new Date(Date.now() - 86400000).toISOString()),
+    adm.from('ai_messages').select('role,content').eq('user_id', uid).order('created_at', { ascending: false }).limit(10),
+    snapshot(c).catch(() => '{}'),
   ])
   if ((h ?? 0) >= HOUR_LIMIT) return json({ reply: `Saatlik sınır doldu (${HOUR_LIMIT} mesaj). Biraz sonra yaz.` })
   if ((d ?? 0) >= DAY_LIMIT) return json({ reply: `Günlük sınır doldu (${DAY_LIMIT} mesaj). Yarın devam.` })
 
-  const { data: hist } = await adm.from('ai_messages').select('role,content').eq('user_id', uid).order('created_at', { ascending: false }).limit(12)
-  await adm.from('ai_messages').insert({ user_id: uid, role: 'user', content: text })
+  const saveQ = adm.from('ai_messages').insert({ user_id: uid, role: 'user', content: text })
   const contents: Record<string, unknown>[] = (hist ?? []).reverse().map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] }))
   contents.push({ role: 'user', parts: [{ text }] })
 
@@ -247,7 +268,7 @@ Deno.serve(async (req) => {
   let reply = ''
   try {
     for (let round = 0; round < MAX_ROUNDS; round++) {
-      const res = await callGemini({ systemInstruction: { parts: [{ text: systemPrompt(me.full_name, me.full_name.startsWith('Burak')) }] }, contents, tools: TOOLS, generationConfig: { temperature: 0.3, maxOutputTokens: 1200 } })
+      const res = await callGemini({ systemInstruction: { parts: [{ text: systemPrompt(me.full_name, me.full_name.startsWith('Burak')) + `\n\n# Güncel durum (şu an; yeterliyse araç çağırmadan bunu kullan)\n${snap}` }] }, contents, tools: TOOLS, generationConfig: { temperature: 0.3, maxOutputTokens: 900 } })
       const content = res.candidates?.[0]?.content
       if (!content?.parts?.length) break
       contents.push(content) // düşünce imzalarıyla birlikte aynen geri gönder
@@ -270,6 +291,7 @@ Deno.serve(async (req) => {
     console.error('gemini', m)
   }
   if (!reply) reply = pending.length ? 'Onaylarsan yapıyorum.' : 'Bunu anlayamadım, biraz daha açık yazar mısın?'
+  await saveQ
   await adm.from('ai_messages').insert({ user_id: uid, role: 'assistant', content: reply })
-  return json({ reply, pending })
+  return json({ reply, pending, ...(body.debug ? { trace: TRACE.splice(0) } : (TRACE.length = 0, {})) })
 })
