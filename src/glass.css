@@ -640,3 +640,10 @@ body::after {
 .nudge-inline video { width: 100%; max-height: 52vh; object-fit: cover; border-radius: 20px; background: #000; display: block; }
 .nudge-inline .nudge-sound { top: 10px; right: 10px; }
 .nudge-inline .btn { width: 100%; justify-content: center; text-align: center; }
+
+/* Seans başı motivasyon videosu */
+.intro { position: fixed; inset: 0; z-index: 300; background: #000; display: grid; place-items: center; animation: nudgeBg .3s ease backwards; }
+.intro.out { animation: nudgeBgOut .3s ease forwards; }
+.intro video { width: 100%; height: 100%; object-fit: contain; animation: nudgeIn .5s cubic-bezier(.2,1.1,.3,1) backwards; }
+.intro-skip { position: absolute; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 24px); border: .5px solid rgba(255,255,255,.25); border-radius: 999px;
+  padding: 10px 18px; font-size: 15px; font-weight: 600; color: #fff; background: rgba(255,255,255,.14); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }

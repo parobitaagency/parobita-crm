@@ -1,3 +1,4 @@
+import StartSession from '../components/StartSession'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { STATUS, supabase, waLink, type Lead, type Meeting } from '../lib/supabase'
@@ -51,7 +52,7 @@ export default function Today() {
 
       <PushToggle />
 
-      <a className="btn primary big" style={{ width: '100%', marginBottom: 12, marginTop: 8 }} href="shortcuts://run-shortcut?name=Parobita%20Ara">▶ Arama seansı başlat</a>
+      <StartSession className="btn primary big" style={{ width: '100%', marginBottom: 12, marginTop: 8 }}>▶ Arama seansı başlat</StartSession>
       <a className="btn ghost" style={{ width: '100%', marginBottom: 12, justifyContent: 'center' }} href="scriptable:///run?scriptName=Parobita%20Kisi&mode=clean">🧹 Rehberdeki red / yanlış numaraları temizle</a>
 
       {(badges.missing > 0 || badges.awaiting > 0) && (

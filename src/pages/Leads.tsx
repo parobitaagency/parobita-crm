@@ -1,3 +1,4 @@
+import StartSession from '../components/StartSession'
 import { useCallback, useEffect, useState } from 'react'
 import { STATUS, supabase, telHref, type Lead, type LeadStatus } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -199,7 +200,7 @@ export default function Leads() {
         <h1 className="title">Lead’ler</h1>
         <div className="subtitle">{total.toLocaleString('tr-TR')} kayıt</div>
         <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-          <a className="btn primary" href="shortcuts://run-shortcut?name=Parobita%20Ara">▶ Arama seansı başlat</a>
+          <StartSession className="btn primary">▶ Arama seansı başlat</StartSession>
           <button className={'btn' + (selMode ? ' primary' : '')} onClick={() => (selMode ? exitSel() : setSelMode(true))}>{selMode ? 'Seçimi bitir' : '📇 Rehbere ekle'}</button>
         </div>
         {selMode && <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>Eklemek istediklerine dokun, alttaki “Rehbere kaydet”e bas.</div>}
