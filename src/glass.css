@@ -633,3 +633,10 @@ body::after {
 @keyframes nudgeBgOut { to { opacity: 0 } }
 @keyframes nudgeIn { from { opacity: 0; transform: translateY(40px) scale(.92) } }
 @keyframes nudgeCardOut { to { opacity: 0; transform: translateY(30px) scale(.94) } }
+
+.nudge-inline { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 16px auto; padding: 12px; max-width: 360px;
+  border-radius: 28px; background: var(--glass); border: .5px solid var(--glass-edge); animation: nudgeIn .55s cubic-bezier(.2,1.1,.3,1) backwards; }
+.nudge-inline-media { position: relative; width: 100%; }
+.nudge-inline video { width: 100%; max-height: 52vh; object-fit: cover; border-radius: 20px; background: #000; display: block; }
+.nudge-inline .nudge-sound { top: 10px; right: 10px; }
+.nudge-inline .btn { width: 100%; justify-content: center; text-align: center; }

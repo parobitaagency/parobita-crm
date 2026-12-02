@@ -50,3 +50,31 @@ export default function IdleNudge() {
     </div>
   )
 }
+
+// Analiz boşken sayfanın içinde aynı video
+export function NudgeInline({ text }: { text: string }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const [muted, setMuted] = useState(true)
+  const vid = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    supabase.storage.from('media').createSignedUrl('nudge.mp4', 3600).then(({ data }) => data?.signedUrl && setUrl(data.signedUrl))
+  }, [])
+  useEffect(() => {
+    const v = vid.current
+    if (!url || !v) return
+    v.muted = false
+    v.play().then(() => setMuted(false)).catch(() => { v.muted = true; setMuted(true); v.play().catch(() => {}) })
+  }, [url])
+  const sound = () => { const v = vid.current; if (v && v.muted) { v.muted = false; setMuted(false); v.currentTime = 0; v.play().catch(() => {}) } }
+  if (!url) return null
+  return (
+    <div className="nudge-inline" onPointerDown={sound}>
+      <div className="nudge-inline-media">
+        <video ref={vid} src={url} playsInline loop />
+        {muted && <span className="nudge-sound">🔊 Sesi aç</span>}
+      </div>
+      <div className="nudge-title">{text}</div>
+      <a className="btn primary" href="shortcuts://run-shortcut?name=Parobita%20Ara">▶ Aramaya başla</a>
+    </div>
+  )
+}
