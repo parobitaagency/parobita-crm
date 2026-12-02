@@ -43,7 +43,12 @@ async function rpc(fn, body) {
   r.method = "POST"
   r.headers = { apikey: KEY, "Content-Type": "application/json" }
   r.body = JSON.stringify(Object.assign({ t: TOKEN }, body))
-  return await r.loadJSON()
+  // loadJSON düz sayı gibi cevapları okuyamıyor → metin olarak al, kendimiz çözelim
+  const txt = await r.loadString()
+  let data
+  try { data = JSON.parse(txt) } catch (e) { throw new Error(`${fn}: ${txt.slice(0, 200)}`) }
+  if (r.response && r.response.statusCode >= 400) throw new Error(`${fn}: ${data.message || txt.slice(0, 200)}`)
+  return data
 }
 
 // Rehberdeki tüm Parobita numaralarını CRM'e bildir (Lead'ler listesinde "📇 Rehberde" işareti buradan gelir)
@@ -80,11 +85,7 @@ async function clean() {
   const list = await mine()
   if (!list.length) { await sync(); await done("Rehberde Parobita kişisi yok."); return }
   const phones = [...new Set(list.map((c) => digits((c.phoneNumbers[0] || {}).value)).filter(Boolean))]
-  const r = new Request(`${BASE}/sc_contact_status`)
-  r.method = "POST"
-  r.headers = { apikey: KEY, "Content-Type": "application/json" }
-  r.body = JSON.stringify({ t: TOKEN, phones })
-  const st = await r.loadJSON() // { "5068814121": "red", ... }
+  const st = await rpc("sc_contact_status", { phones }) // { "5068814121": "red", ... }
   const keep = new Set(["toplanti", "musteri", "wp", "sonra_ara", "uzun_vade", "acmadi", "yeni"])
   const seen = new Set()
   let n = 0
