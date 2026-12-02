@@ -29,7 +29,7 @@ function Inner() {
           1M’in %{Math.round((rev / 1_000_000) * 100)}’i · {ERA(rev)} kademe{nx ? <> · sıradaki {tl(nx)}</> : null}
         </div>
         <ol className="ms-steps">
-          <li>Ana ekranda Parobita ikonuna basılı tut → <b>Uygulamayı Sil</b> (veriler gitmez).</li>
+          <li>Ana ekranda Parobita ikonuna basılı tut → <b>Uygulamayı Sil</b>. CRM verileri sunucuda, kaybolmaz; sadece tekrar giriş yaparsın.</li>
           <li>Safari’de CRM’i aç → Paylaş → <b>Ana Ekrana Ekle</b>.</li>
         </ol>
         <button className="btn primary big" onClick={done}>Tamam</button>
