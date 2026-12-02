@@ -1,5 +1,5 @@
 // Parobita Kisi — Scriptable betiği (adı tam olarak "Parobita Kisi" olmalı)
-// mode=prep : seans başında CRM'de seçilenler + sıradaki 60 lead'i rehbere ekler
+// mode=prep : seans başında CRM'de seçilenler + sıradaki 100 lead'i rehbere ekler
 // mode=queue: sadece CRM'de "Rehbere kaydet" ile seçilenleri ekler (ret=1 ile CRM'e döner)
 // mode=add  : tek numara ekler numarayı rehbere "İşletme · bilgi" adıyla ekler (arama ekranında ad görünsün)
 // mode=clean: (her gün 21:30 Kestirmeler otomasyonu, Run Script parametresi "clean") "Parobita Arama" şirketli kişilerden red / yanlış numara / ayıklanmış olanları ve kopyaları siler
@@ -59,7 +59,7 @@ async function sync() {
 
 // Seans başı (prep): CRM'de seçilip kuyruğa alınanlar + sıradaki 60 lead. queue: sadece CRM'de seçilenler.
 async function prep(onlyQueue) {
-  const list = onlyQueue ? await rpc("sc_contact_queue", {}) : await rpc("sc_contact_prep", { lim: 60 })
+  const list = onlyQueue ? await rpc("sc_contact_queue", {}) : await rpc("sc_contact_prep", { lim: 100 })
   const existing = await mine()
   const byPhone = new Map(existing.map((c) => [digits((c.phoneNumbers[0] || {}).value), c]))
   const cont = (await ContactsContainer.default()).identifier
