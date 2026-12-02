@@ -16,8 +16,14 @@ async function call(body: unknown): Promise<{ reply?: string; error?: string; pe
   const ac = new AbortController()
   const timer = setTimeout(() => ac.abort(), 45000)
   try {
-    const sess = await Promise.race([supabase.auth.getSession(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error('oturum')), 8000))])
-    const token = sess.data.session?.access_token
+    // Önce doğrudan depodan oku (getSession iOS'ta kilitte takılabiliyor), olmazsa getSession
+    let token: string | undefined
+    try { token = JSON.parse(localStorage.getItem('sb-lzxkowlecpiwvbwrjqxs-auth-token') || 'null')?.access_token } catch { /* yok */ }
+    const exp = (() => { try { return JSON.parse(atob(token!.split('.')[1])).exp * 1000 } catch { return 0 } })()
+    if (!token || exp < Date.now() + 30000) {
+      const sess = await Promise.race([supabase.auth.getSession(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error('oturum')), 8000))])
+      token = sess.data.session?.access_token
+    }
     if (!token) return { reply: 'Oturum bulunamadı, uygulamayı kapatıp aç.' }
     // offlineFetch'i atla: asistan çağrısı kuyruğa girmemeli
     const r = await fetch(FN, { method: 'POST', signal: ac.signal, headers: { Authorization: `Bearer ${token}`, apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
