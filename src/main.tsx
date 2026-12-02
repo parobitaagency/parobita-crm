@@ -8,6 +8,7 @@ import App from './App'
 import { SessionProvider } from './lib/session'
 import ErrorBoundary from './components/ErrorBoundary'
 import OfflineBar from './components/OfflineBar'
+import IdleNudge from './components/IdleNudge'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root')!).render(
       <SessionProvider>
         <OfflineBar />
         <App />
+        <IdleNudge />
       </SessionProvider>
     </BrowserRouter>
     </ErrorBoundary>
