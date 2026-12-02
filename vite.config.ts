@@ -17,8 +17,8 @@ export default defineConfig({
         background_color: '#ffffff',
         theme_color: '#ffffff',
         icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/m0-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/m0-512.png', sizes: '512x512', type: 'image/png' },
         ],
       },
       workbox: { importScripts: ['/push-sw.js'], navigateFallback: '/index.html', cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },

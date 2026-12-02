@@ -9,6 +9,7 @@ import { SessionProvider } from './lib/session'
 import ErrorBoundary from './components/ErrorBoundary'
 import OfflineBar from './components/OfflineBar'
 import IdleNudge from './components/IdleNudge'
+import MilestoneWatch from './components/MilestoneWatch'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -18,6 +19,7 @@ createRoot(document.getElementById('root')!).render(
         <OfflineBar />
         <App />
         <IdleNudge />
+        <MilestoneWatch />
       </SessionProvider>
     </BrowserRouter>
     </ErrorBoundary>

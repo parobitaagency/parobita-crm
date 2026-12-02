@@ -1,3 +1,4 @@
+import { nextOf } from '../lib/milestones'
 import { useCallback, useEffect, useState } from 'react'
 import { LOST_REASONS, PACKAGES, STAGES, supabase, tl, type Deal, type Stage } from '../lib/supabase'
 import Panel, { Prop } from '../components/Panel'
@@ -109,7 +110,8 @@ export default function Deals() {
         <div className="stat"><div className="k">Bu ay satış</div><div className="v">{wonMonth.length}</div></div>
         <div className="stat"><div className="k">Kapanış oranı</div><div className="v">%{rate}</div></div>
         <div className="stat"><div className="k">1M hedefi</div><div className="v">%{Math.round((revenue / TARGET) * 100)}</div>
-          <div className="progress"><div style={{ width: `${Math.min(100, (revenue / TARGET) * 100)}%` }} /></div></div>
+          <div className="progress"><div style={{ width: `${Math.min(100, (revenue / TARGET) * 100)}%` }} /></div>
+          {nextOf(revenue) && <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>Sıradaki hedef {tl(nextOf(revenue)!)} · {tl(nextOf(revenue)! - revenue)} kaldı</div>}</div>
       </Link>
 
       <h2 className="section">Pano</h2>
