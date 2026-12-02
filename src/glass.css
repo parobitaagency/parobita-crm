@@ -603,3 +603,14 @@ body::after {
   100% { transform: rotateZ(var(--tilt)) rotateX(-40deg) rotateY(25deg); }
 }
 @media (prefers-reduced-motion: reduce) { .bill-fall, .bill { animation-duration: 0s !important; } .money-rain { opacity: .35; } }
+
+/* Rehber + toplu seçim */
+.contact-tag { font-size: 12px; background: var(--glass); border: .5px solid var(--glass-edge); }
+.row-check { width: 18px; height: 18px; margin: 0 8px 0 0; vertical-align: middle; accent-color: var(--accent, #4c8dff); }
+.table tr.row-sel td { background: color-mix(in srgb, var(--accent, #4c8dff) 12%, transparent); }
+.sel-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 92px); z-index: 40;
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 22px; white-space: nowrap;
+  background: var(--glass); border: .5px solid var(--glass-edge); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: selIn .35s cubic-bezier(.2,.9,.3,1.2) backwards; max-width: calc(100vw - 24px); overflow-x: auto; }
+@keyframes selIn { from { transform: translate(-50%, 30px); opacity: 0 } }
+@media (min-width: 900px) { .sel-bar { bottom: 28px; } }

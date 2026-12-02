@@ -42,6 +42,29 @@ export default function Leads() {
   const [districts, setDistricts] = useState<string[]>([])
   const [showF, setShowF] = useState(false)
   const base = useBase()
+  // Telefon rehberinde olanlar (Scriptable "Parobita Kisi" bildiriyor) + toplu seçim
+  const [saved, setSaved] = useState<Set<string>>(new Set())
+  const [selMode, setSelMode] = useState(false)
+  const [sel, setSel] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const loadSaved = useCallback(() => {
+    supabase.rpc('my_contacts').then(({ data }) => setSaved(new Set(((data ?? []) as unknown as string[]).map(String))))
+  }, [])
+  useEffect(() => {
+    loadSaved()
+    const onVis = () => { if (document.visibilityState === 'visible') loadSaved() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [loadSaved])
+  const toggleSel = (id: string) => setSel((xs) => { const n = new Set(xs); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const exitSel = () => { setSelMode(false); setSel(new Set()) }
+  const saveContacts = async () => {
+    if (!sel.size) return
+    setBusy(true)
+    await supabase.rpc('queue_contacts', { ids: [...sel] })
+    setBusy(false); exitSel()
+    window.location.href = 'scriptable:///run?scriptName=Parobita%20Kisi&mode=queue'
+  }
   const [here, setHere] = useState<Pt | null>(() => store('here', null))
   const [locErr, setLocErr] = useState('')
   const origin: Pt | null = sort === 'konum' ? here : base
@@ -184,6 +207,7 @@ export default function Leads() {
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
           Filtre{activeF ? ` · ${activeF}` : ''}
         </button>
+        <button className={'tab' + (selMode ? ' on' : '')} onClick={() => (selMode ? exitSel() : setSelMode(true))}>{selMode ? 'Vazgeç' : 'Seç'}</button>
         <span className="spacer" />
         {me?.role === 'owner' && (
           <select className="filter" value={who} onChange={(e) => setWho(e.target.value)}>
@@ -239,8 +263,13 @@ export default function Leads() {
         <table className="table sheet">
           <thead>
             <tr>
-              <th className="sticky">İşletme</th>
+              <th className="sticky">
+                {selMode && <input type="checkbox" className="row-check" checked={rows.length > 0 && rows.every((r) => sel.has(r.id))}
+                  onChange={(e) => setSel(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} />}
+                İşletme
+              </th>
               <th>Telefon</th>
+              <th>Rehber</th>
               <th>Durum</th>
               {view === 'tekrar' && <th>Tekrar ara</th>}
               <th>Niş</th>
@@ -256,14 +285,16 @@ export default function Leads() {
           </thead>
           <tbody>
             {rows.map((l, i) => (
-              <tr key={l.id}>
+              <tr key={l.id} className={sel.has(l.id) ? 'row-sel' : ''} onClick={selMode ? () => toggleSel(l.id) : undefined}>
                 <td className="sticky name">
+                  {selMode && <input type="checkbox" className="row-check" checked={sel.has(l.id)} onChange={() => toggleSel(l.id)} onClick={(e) => e.stopPropagation()} />}
                   {view === 'sira' && !q.trim() && <span className="qnum">{i + 1}</span>}
                   {view === 'ayiklanan' && <span className="muted" style={{ display: 'block', fontSize: 11 }}>{(l as Lead & { excluded_reason?: string }).excluded_reason}</span>}
-                  {l.phone ? <a className="call-link" href={telHref(l.phone)}>{l.business_name}</a> : l.business_name}
+                  {l.phone && !selMode ? <a className="call-link" href={telHref(l.phone)}>{l.business_name}</a> : l.business_name}
                 </td>
                 <td className="nowrap">{l.phone ? <a className="call-link muted" href={telHref(l.phone)}>{l.phone}</a> : ''}</td>
-                <td>
+                <td className="nowrap">{saved.has(l.id) ? <span className="tag contact-tag">📇 Rehberde</span> : <span className="faint">—</span>}</td>
+                <td onClick={(e) => e.stopPropagation()}>
                   <label className={'tag select-tag ' + STATUS[l.status].tone}>
                     {STATUS[l.status].icon} {STATUS[l.status].label}
                     <select value={l.status} onChange={(e) => setStatus(l, e.target.value as LeadStatus)}>
@@ -291,6 +322,14 @@ export default function Leads() {
 
       {rows.length === 0 && <div className="empty">Burada kayıt yok.</div>}
       {rows.length < total && <div className="more" onClick={() => setLimit((n) => n + PAGE)}>↓ {Math.min(PAGE, total - rows.length)} kayıt daha yükle</div>}
+
+      {selMode && (
+        <div className="sel-bar">
+          <span><b>{sel.size}</b> seçili</span>
+          <button className="btn ghost" onClick={() => setSel(new Set(rows.filter((r) => !saved.has(r.id) && r.phone).map((r) => r.id)))}>Rehberde olmayanları seç</button>
+          <button className="btn primary" disabled={!sel.size || busy} onClick={saveContacts}>📇 Rehbere kaydet</button>
+        </div>
+      )}
 
       {open && <LeadPanel lead={open.lead} initialOutcome={open.outcome} onClose={() => setOpen(null)} onSaved={onSaved} />}
     </div>

@@ -1,5 +1,6 @@
 // Parobita Kisi — Scriptable betiği (adı tam olarak "Parobita Kisi" olmalı)
-// mode=prep : seans başında sıradaki 60 lead'i rehbere ekler
+// mode=prep : seans başında CRM'de seçilenler + sıradaki 60 lead'i rehbere ekler
+// mode=queue: sadece CRM'de "Rehbere kaydet" ile seçilenleri ekler (ret=1 ile CRM'e döner)
 // mode=add  : tek numara ekler numarayı rehbere "İşletme · bilgi" adıyla ekler (arama ekranında ad görünsün)
 // mode=clean: (her gün 21:30 Kestirmeler otomasyonu, Run Script parametresi "clean") "Parobita Arama" şirketli kişilerden red / yanlış numara / ayıklanmış olanları ve kopyaları siler
 const TOKEN = "__TOKEN__"
@@ -34,15 +35,26 @@ async function add() {
     Contact.update(c)
   }
   await Contact.persistChanges()
+  await sync()
 }
 
-// Seans başı: sıradaki lead'leri toplu ekle (aramalar sırasında Scriptable'a geçiş olmasın)
-async function prep() {
-  const r = new Request(`${BASE}/sc_contact_prep`)
+async function rpc(fn, body) {
+  const r = new Request(`${BASE}/${fn}`)
   r.method = "POST"
   r.headers = { apikey: KEY, "Content-Type": "application/json" }
-  r.body = JSON.stringify({ t: TOKEN, lim: 60 })
-  const list = await r.loadJSON()
+  r.body = JSON.stringify(Object.assign({ t: TOKEN }, body))
+  return await r.loadJSON()
+}
+
+// Rehberdeki tüm Parobita numaralarını CRM'e bildir (Lead'ler listesinde "📇 Rehberde" işareti buradan gelir)
+async function sync() {
+  const phones = [...new Set((await mine()).map((c) => digits((c.phoneNumbers[0] || {}).value)).filter(Boolean))]
+  return await rpc("sc_contact_sync", { phones })
+}
+
+// Seans başı (prep): CRM'de seçilip kuyruğa alınanlar + sıradaki 60 lead. queue: sadece CRM'de seçilenler.
+async function prep(onlyQueue) {
+  const list = onlyQueue ? await rpc("sc_contact_queue", {}) : await rpc("sc_contact_prep", { lim: 60 })
   const existing = await mine()
   const byPhone = new Map(existing.map((c) => [digits((c.phoneNumbers[0] || {}).value), c]))
   const cont = (await ContactsContainer.default()).identifier
@@ -56,16 +68,17 @@ async function prep() {
     else { c.phoneNumbers = [{ label: "mobile", value: x.phone }]; Contact.add(c, cont); byPhone.set(p, c) }
   }
   await Contact.persistChanges()
+  const total = await sync()
   const n = new Notification()
   n.title = "Parobita rehber"
-  n.body = `${list.length} işletme rehbere eklendi (şirket: ${ORG}).`
+  n.body = `${list.length} işletme rehbere eklendi. Rehberde toplam ${total} Parobita kişisi.`
   await n.schedule()
-  if (config.runsInApp && !q.ret) await done(`${list.length} işletme rehbere eklendi / güncellendi.`)
+  if (config.runsInApp && !q.ret) await done(n.body)
 }
 
 async function clean() {
   const list = await mine()
-  if (!list.length) { await done("Rehberde Parobita kişisi yok."); return }
+  if (!list.length) { await sync(); await done("Rehberde Parobita kişisi yok."); return }
   const phones = [...new Set(list.map((c) => digits((c.phoneNumbers[0] || {}).value)).filter(Boolean))]
   const r = new Request(`${BASE}/sc_contact_status`)
   r.method = "POST"
@@ -82,6 +95,7 @@ async function clean() {
     if (dup || !s || !keep.has(s)) { Contact.delete(c); n++ }
   }
   await Contact.persistChanges()
+  await sync()
   await done(`${n} kişi silindi, ${list.length - n} kişi kaldı.`)
 }
 
@@ -91,6 +105,7 @@ async function done(msg) {
 
 try {
   if (q.mode === "clean") await clean()
+  else if (q.mode === "queue") await prep(true)
   else if (q.mode === "add" || q.phone) await add()
   else await prep() // parametresiz elle çalıştırınca da sırayı rehbere ekler
 } catch (e) {
