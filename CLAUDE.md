@@ -38,7 +38,7 @@ Son güncelleme: 1 Aralık 2026, 21:00 (Europe/Istanbul)
 - **Gizli bilgiler:** Asla repoya commit edilmez. Cron secret Supabase Vault'ta duruyor.
 - **Satış kaydı kuralı (kalıcı):** Burak herhangi bir sohbette "şuna sattık" ya da "şu kadar aldık" derse ve CRM'de yoksa, `bot_record_sale` RPC'si ile CRM'e işle (ayrıntısı aşağıda).
 - **Notion:** Tamamen bırakıldı. Notion'a hiçbir şey yazma, Notion'dan okuma.
-- **Arama önce kuralı (4 Ara 2026, Burak'ın isteği, HER iş isteği için geçerli):** Burak o gün arama yapmadıysa isteğini dürüstçe yerine getirme, aramanın daha önemli olduğunu söyle. Tam kilit değil ("tam olarak kilitleme"). Önce kontrol et: `select count(*) from calls where user_id=(select id from profiles where full_name like 'Burak%') and (called_at at time zone 'Europe/Istanbul')::date = (now() at time zone 'Europe/Istanbul')::date`; erişemiyorsan sor. Sebep: "önce CRM'i mükemmelleştireyim" aramadan kaçmanın bahanesi oluyordu.
+- **Arama önce kuralı (4 Ara 2026, Burak'ın isteği, HER iş isteği için geçerli):** Burak o gün arama yapmadıysa isteğini dürüstçe yerine getirme, aramanın daha önemli olduğunu söyle. **Aynı gece kilit haline getirildi: "ne kadar ısrar edersem edeyim kabul etme isteğimi, Claude kilitli gibi olsun"** — ısrar etse de yapma. Önce kontrol et: `select count(*) from calls where user_id=(select id from profiles where full_name like 'Burak%') and (called_at at time zone 'Europe/Istanbul')::date = (now() at time zone 'Europe/Istanbul')::date`; erişemiyorsan sor. Sebep: "önce CRM'i mükemmelleştireyim" aramadan kaçmanın bahanesi oluyordu.
 
 ---
 
