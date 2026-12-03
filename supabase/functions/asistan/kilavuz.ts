@@ -9,6 +9,12 @@ export const KILAVUZ = `
 - İnternet yokken de açılır: okumalar önbellekten gelir, yapılan değişiklikler internet gelince gönderilir.
 - Hedef: 1 yılda 1.000.000 TL ciro. Ara hedefler: 100B, 150B, 200B, 250B, 300B, 400B, 500B, 600B, 750B, 1M. Her ara hedef geçilince ana ekran ikonundaki 1M çubuğu bir kademe dolar (ikon yenilemek için: ikonu sil, Safari'den Ana Ekrana Ekle).
 
+## Hedefler (seviyeler)
+- Bugün sayfasının başındaki seviye kartı ya da Satışlar'daki "🎯 Sıradaki hedef" satırı Hedefler sayfasını açar.
+- 1M yolu 10 seviye: 100B, 150B, 200B, 250B, 300B, 400B, 500B, 600B, 750B, 1M. Her seviyede ikon rengi/çubuğu değişir.
+- Sayfa, sıradaki seviyeyi geçmek için kaç satış → toplantı → arama gerektiğini kendi gerçek oranlarınızdan hesaplar (ör. ~14 aramadan 1 toplantı, ~5 toplantıdan 1 satış).
+- Görevler: kişi başı günlük arama görevi (en az 20) ve ekip haftalık toplantı görevi; seviyeyi 2 haftada geçecek tempoya göre ayarlanır.
+
 ## Arama seansı (asıl iş)
 - Bugün ya da Lead'ler sayfasındaki "▶ Arama seansı başlat" butonu iPhone'daki "Parobita Ara" kısayolunu açar. Günün ilk basışında önce kısa bir motivasyon videosu oynar (Atla ile geçilir).
 - Kısayol sıradaki lead'i arar; arama bitince sonuç menüsü çıkar. 7 sonuç: ✅ Toplantı, 📲 WhatsApp'tan bilgi at, ⚠️ Sonra ara, ⏳ Uzun vade, ⏸️ Açmadı, ❌ Red, 🚫 Geçersiz numara.

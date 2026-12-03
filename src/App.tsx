@@ -12,6 +12,7 @@ import Today from './pages/Today'
 import Leads from './pages/Leads'
 import Meetings from './pages/Meetings'
 import Deals from './pages/Deals'
+import Goals from './pages/Goals'
 import Analytics from './pages/Analytics'
 
 const sv = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, viewBox: '0 0 24 24' }
@@ -165,6 +166,7 @@ function Shell({ warn, name, marathon }: { warn: number; name: string; marathon:
             <Route path="/toplantilar" element={<Meetings />} />
             <Route path="/satislar" element={<Deals />} />
             <Route path="/analiz" element={<Analytics />} />
+            <Route path="/hedefler" element={<Goals />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </div>

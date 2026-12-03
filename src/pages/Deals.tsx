@@ -111,7 +111,7 @@ export default function Deals() {
         <div className="stat"><div className="k">Kapanış oranı</div><div className="v">%{rate}</div></div>
         <div className="stat"><div className="k">1M hedefi</div><div className="v">%{Math.round((revenue / TARGET) * 100)}</div>
           <div className="progress"><div style={{ width: `${Math.min(100, (revenue / TARGET) * 100)}%` }} /></div>
-          {nextOf(revenue) && <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>Sıradaki hedef {tl(nextOf(revenue)!)} · {tl(nextOf(revenue)! - revenue)} kaldı</div>}</div>
+          {nextOf(revenue) && <Link to="/hedefler" className="faint" style={{ fontSize: 12, marginTop: 6, display: 'block', textDecoration: 'none' }}>🎯 Sıradaki hedef {tl(nextOf(revenue)!)} · {tl(nextOf(revenue)! - revenue)} kaldı ›</Link>}</div>
       </Link>
 
       <h2 className="section">Pano</h2>

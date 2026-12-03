@@ -691,3 +691,29 @@ body::after {
 .ai-req-top { display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; }
 @keyframes aiIn { from { opacity: 0; transform: translateY(10px) scale(.97) } }
 @keyframes aiDot { 0%, 100% { transform: translateY(0); opacity: .35 } 50% { transform: translateY(-4px); opacity: .9 } }
+
+/* ── Hedefler (seviyeler) ─────────────────────────────── */
+.lv-card { display: flex; gap: 12px; align-items: center; padding: 12px; margin: 4px 0 12px; border-radius: 18px; text-decoration: none; color: inherit;
+  background: var(--glass); border: .5px solid var(--glass-edge); transition: transform .3s cubic-bezier(.34,1.5,.64,1); }
+.lv-card:active { transform: scale(.98); }
+.lv-card img { width: 46px; height: 46px; border-radius: 11px; flex: none; }
+.lv-hero { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 22px; background: var(--glass); border: .5px solid var(--glass-edge); }
+.lv-hero img { width: 92px; height: 92px; border-radius: 21px; box-shadow: 0 10px 26px rgba(0,0,0,.3); flex: none; animation: msPop .7s cubic-bezier(.2,1.4,.3,1) backwards; }
+.lv-hero-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.lv-big { font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
+.lv-bar { height: 10px; border-radius: 5px; background: var(--bg-active, rgba(127,127,127,.18)); overflow: hidden; }
+.lv-bar.sm { height: 6px; margin-top: 6px; }
+.lv-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #36d27e, #9df5bd); transition: width .8s cubic-bezier(.2,1,.3,1); }
+.lv-quests { display: flex; flex-direction: column; gap: 8px; }
+.lv-q { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: var(--glass); border: .5px solid var(--glass-edge); }
+.lv-q.ok { opacity: .7; }
+.lv-q-ic { font-size: 22px; width: 30px; text-align: center; }
+.lv-q-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.lv-ladder { display: flex; flex-direction: column; gap: 6px; }
+.lv-row { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 14px; border: .5px solid transparent; }
+.lv-row img { width: 36px; height: 36px; border-radius: 9px; }
+.lv-row > div { flex: 1; }
+.lv-row.now { background: var(--glass); border-color: var(--glass-edge); }
+.lv-row.lock { opacity: .45; } .lv-row.lock img { filter: grayscale(1); }
+.lv-st { font-weight: 700; font-size: 14px; }
+.section-title { font-size: 15px; font-weight: 700; margin: 20px 2px 8px; }

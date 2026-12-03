@@ -1,7 +1,9 @@
+import { useGoals } from './Goals'
+import { MILESTONES } from '../lib/milestones'
 import StartSession from '../components/StartSession'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { STATUS, supabase, waLink, type Lead, type Meeting } from '../lib/supabase'
+import { STATUS, supabase, tl, waLink, type Lead, type Meeting } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { MeetingRow } from './Meetings'
 import MeetingPanel from '../components/MeetingPanel'
@@ -49,6 +51,8 @@ export default function Today() {
         <h1 className="title">{hello}, {me?.full_name.split(' ')[0]}</h1>
         <div className="subtitle">{new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       </div>
+
+      <LevelCard />
 
       <PushToggle />
 
@@ -116,5 +120,22 @@ export default function Today() {
       {openM && <MeetingPanel meeting={openM} onClose={() => setOpenM(null)} onSaved={load} />}
       {openL && <LeadPanel lead={openL} onClose={() => setOpenL(null)} onSaved={() => load()} />}
     </div>
+  )
+}
+
+// Bugün'ün başında seviye kartı → Hedefler sayfası
+function LevelCard() {
+  const g = useGoals()
+  if (!g || !g.next) return null
+  const p = Math.min(100, Math.round(((g.rev - g.prev) / (g.next - g.prev)) * 100))
+  return (
+    <Link to="/hedefler" className="lv-card">
+      <img src={`/icons/m${g.level}.png`} alt="" />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="lv-q-top"><b>Seviye {g.level + 1} / {MILESTONES.length - 1}</b><span className="faint">{tl(g.left)} kaldı</span></div>
+        <div className="lv-bar sm"><i style={{ width: `${p}%` }} /></div>
+        <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>Görev: bugün {g.dailyCalls} arama · ≈{g.needCalls} arama seviye atlatır ›</div>
+      </div>
+    </Link>
   )
 }
