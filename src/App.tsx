@@ -83,7 +83,7 @@ function Shell({ warn, name, marathon }: { warn: number; name: string; marathon:
     const start = (e: TouchEvent) => {
       if (e.touches.length !== 1 || !matchMedia('(max-width: 760px)').matches) return
       const t = e.target as HTMLElement
-      if (t.closest('.panel, .scrim, input, textarea, select, .tg-body')) return
+      if (t.closest('.panel, .scrim, input, textarea, select, .tg-body, .cal-root')) return
       st = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), lock: '', dx: 0, sc: hScroller(t) }
     }
     const moveT = (e: TouchEvent) => {
