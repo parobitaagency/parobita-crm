@@ -718,22 +718,34 @@ body::after {
 .lv-st { font-weight: 700; font-size: 14px; }
 .section-title { font-size: 15px; font-weight: 700; margin: 20px 2px 8px; }
 
-/* ── Takvim (Google Takvim düzeni) ───────────────────────── */
-.cal-root { --hp: 52px; touch-action: pan-y; }
+/* ── Takvim (Google Takvim düzeni: tek kaydırılabilir ızgara) ── */
 .cal-views { margin: 0 0 10px; width: fit-content; }
-.cal-vp { flex: 1; overflow: hidden; min-width: 0; }
-.cal-track { display: flex; width: 300%; transform: translateX(-33.3333%); will-change: transform; }
-.cal-page { width: 33.3333%; display: flex; flex-shrink: 0; }
-.tg-header { display: flex; position: relative; z-index: 2; }
-.tg-header .tg-gutter { flex-shrink: 0; }
-.tg-dh { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.tg-body { height: max(360px, calc(100dvh - 300px)); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.tg-hour { height: var(--hp); }
-.tg-cols { flex: 1; }
-.tg-col { height: calc(var(--hp) * 24); min-width: 0; cursor: pointer;
+.gc { position: relative; overflow: auto; border-radius: var(--r); border: .5px solid var(--glass-edge); background: var(--glass);
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.gc.snap { scroll-snap-type: x proximity; scroll-padding-left: var(--gut); }
+.gc.dragging { user-select: none; -webkit-user-select: none; }
+.gc-inner { position: relative; }
+.gc-head { position: sticky; top: 0; z-index: 30; height: var(--head); border-bottom: .5px solid var(--glass-line, var(--line));
+  background: var(--bg); }
+.gc-corner { position: sticky; left: 0; width: var(--gut); height: var(--head); z-index: 31; background: inherit; }
+.gc-dh { position: absolute; top: 0; height: var(--head); border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; }
+.gc-dh span { font-size: 10.5px; color: var(--text-3); letter-spacing: .04em; white-space: nowrap; }
+.gc-dh b { font-size: 20px; font-weight: 500; width: 34px; height: 34px; line-height: 34px; border-radius: 50%; text-align: center; }
+.gc-dh.today span { color: var(--accent); }
+.gc-dh.today b { background: var(--accent); color: #fff; }
+.gc-body { display: flex; position: relative; z-index: 0; }
+.gc-grid { isolation: isolate; }
+.gc-gutter { position: sticky; left: 0; z-index: 20; width: var(--gut); flex-shrink: 0; background: var(--bg); }
+.gc-hour { height: var(--hp); font-size: 10px; color: var(--text-3); text-align: right; padding-right: 6px; transform: translateY(-6px); }
+.gc-grid { position: relative; flex-shrink: 0; height: calc(var(--hp) * 24); cursor: pointer;
   background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hp) - 1px), var(--glass-line, var(--line)) calc(var(--hp) - 1px), var(--glass-line, var(--line)) var(--hp)); }
-.tg-col.today { background-color: rgba(10,132,255,.04); }
-.tg-ev { animation: none; }
+.gc-col { position: absolute; top: 0; bottom: 0; border-left: .5px solid var(--glass-line, var(--line)); scroll-snap-align: start; }
+.gc-col.today { background: rgba(10,132,255,.05); }
+.gc .tg-ev { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; animation: none; transition: opacity .15s; }
+.gc .tg-ev.ghost-src { opacity: .3; }
+.gc .tg-ev.ghost { position: absolute; z-index: 6; pointer-events: none; opacity: .95; box-shadow: 0 12px 30px rgba(0,0,0,.35); transform: scale(1.03); transition: none; }
+.gc .tg-now { left: 0; }
 /* ay */
 .tg.mo { padding-bottom: 2px; }
 .mo-wd { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 11px; color: var(--text-3); text-align: center; padding: 8px 0 4px; letter-spacing: .03em; }
@@ -749,3 +761,11 @@ body::after {
 .mo-ev.soft { background: var(--bg-active, rgba(127,127,127,.18)); color: inherit; }
 .mo-more { font-size: 10px; color: var(--text-3); padding-left: 4px; }
 @media (min-width: 900px) { .mo-grid { grid-template-rows: repeat(6, minmax(110px, 1fr)); } .mo-ev { font-size: 12px; } }
+/* Masaüstü: Google Takvim gibi her zaman görünen alt kaydırma çubuğu */
+@media (pointer: fine) {
+  .gc::-webkit-scrollbar { height: 12px; width: 10px; }
+  .gc::-webkit-scrollbar-track { background: transparent; }
+  .gc::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-3) 45%, transparent); border-radius: 8px; border: 3px solid transparent; background-clip: padding-box; }
+  .gc::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--text-3) 70%, transparent); }
+  .gc::-webkit-scrollbar-corner { background: transparent; }
+}

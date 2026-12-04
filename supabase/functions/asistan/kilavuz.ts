@@ -45,7 +45,7 @@ export const KILAVUZ = `
 - Ayıklanan: site almayacak işletmeler otomatik ayıklanır (alkol/gece mekânı, hayvan, klinik, kuaför, kuyumcu, emlak, kreş, zincir, tekel/kuruyemiş, spor salonu/pilates, restoran, ekmek fırını vb.). Durumunu "Yeni" yaparsan geri gelir.
 
 ## Toplantılar
-- Liste ve takvim görünümü. Takvim Google Takvim gibi: Gün / 3 Gün / Hafta / Ay seçilir; parmakla sağa-sola kaydırınca önceki/sonraki döneme geçer, saatler yukarı-aşağı kayar, iki parmakla saat aralığı büyütülüp küçültülür. Ay görünümünde bir güne dokununca o günün saatlik görünümü açılır; gün başlığına dokununca da o güne gider. Boş bir saate dokununca o saatte özel etkinlik oluşturulur.
+- Liste ve takvim görünümü. Takvim Google Takvim gibi: Gün / 3 Gün / Hafta / Ay seçilir; takvim her yöne serbestçe kayar (masaüstünde alttaki kaydırma çubuğuyla da), iki parmakla (masaüstünde Ctrl+tekerlek) saat aralığı büyütülüp küçültülür. Ay görünümünde bir güne dokununca o günün saatlik görünümü açılır; gün başlığına dokununca da o güne gider. Boş bir saate dokununca o saatte özel etkinlik oluşturulur. Bir toplantıyı/etkinliği taşımak için telefonda üstüne basılı tutup sürükle, masaüstünde tıklayıp sürükle; bırakınca yeni gün/saat kaydedilir (15 dk adımlarla).
 - Saati ya da yetkili adı eksik toplantılar uyarıyla gösterilir.
 - Panelde semt, mesafe, 🧭 Yol tarifi butonu, demo site bilgisi.
 - Toplantı bitince "Nasıl geçti?" bildirimi gelir; sonuç girilene kadar tekrar eder.
