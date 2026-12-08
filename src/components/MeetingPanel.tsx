@@ -6,9 +6,10 @@ import { meetingEnd } from '../lib/when'
 import { LOST_REASONS, PACKAGES, STAGES, supabase, telHref, type Deal, type Meeting, type Stage } from '../lib/supabase'
 import { useSession } from '../lib/session'
 
-type Result = 'satis' | 'teklif' | 'dusunuyor' | 'danisacak' | 'wp' | 'tekrar' | 'uzun_vade' | 'gelmedi' | 'kayip'
+type Result = 'satis' | 'domain' | 'teklif' | 'dusunuyor' | 'danisacak' | 'wp' | 'tekrar' | 'uzun_vade' | 'gelmedi' | 'kayip'
 const RESULTS: [Result, string, string][] = [
   ['satis', '✅', 'Satış'],
+  ['domain', '🌐', 'Domain aldık'],
   ['teklif', '💰', 'Teklif verdik'],
   ['dusunuyor', '🤔', 'Düşünecek'],
   ['danisacak', '👥', 'Ortağına/eşine danışacak'],
@@ -19,6 +20,7 @@ const RESULTS: [Result, string, string][] = [
   ['kayip', '❌', 'Almayacak'],
 ]
 const FOLLOW_QUICK: Partial<Record<Result, [string, number][]>> = {
+  domain: [['Yarın', 1], ['2 gün', 2], ['1 hafta', 7]],
   teklif: [['Yarın', 1], ['3 gün', 3], ['1 hafta', 7]],
   dusunuyor: [['2 gün', 2], ['3 gün', 3], ['1 hafta', 7]],
   danisacak: [['Yarın', 1], ['2 gün', 2], ['1 hafta', 7]],
@@ -26,7 +28,7 @@ const FOLLOW_QUICK: Partial<Record<Result, [string, number][]>> = {
   uzun_vade: [['1 ay', 30], ['3 ay', 91], ['6 ay', 182]],
   gelmedi: [['Yarın', 1], ['2 gün', 2], ['1 hafta', 7]],
 }
-const FOLLOW_DEF: Partial<Record<Result, number>> = { teklif: 3, dusunuyor: 3, danisacak: 2, wp: 2, uzun_vade: 91, gelmedi: 1 }
+const FOLLOW_DEF: Partial<Record<Result, number>> = { domain: 2, teklif: 3, dusunuyor: 3, danisacak: 2, wp: 2, uzun_vade: 91, gelmedi: 1 }
 const inDays = (d: number) => { const x = new Date(Date.now() + d * 86400000); x.setHours(10, 0, 0, 0); return x.toISOString() }
 
 export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: Meeting; onClose: () => void; onSaved: () => void }) {
@@ -73,7 +75,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
     await supabase.from('meetings').update({ status: result === 'gelmedi' ? 'gelmedi' : 'yapildi', result_entered: true, notes: fullNote }).eq('id', m.id)
     const followAt = follow.iso ?? (FOLLOW_DEF[result] ? inDays(FOLLOW_DEF[result]!) : null)
     if (deal) {
-      const stageOf: Record<Result, Stage> = { satis: 'satis', teklif: 'teklif', dusunuyor: 'dusunuyor', danisacak: 'dusunuyor', wp: 'dusunuyor', tekrar: 'demo', uzun_vade: 'dusunuyor', gelmedi: 'toplanti', kayip: 'kayip' }
+      const stageOf: Record<Result, Stage> = { satis: 'satis', domain: 'teklif', teklif: 'teklif', dusunuyor: 'dusunuyor', danisacak: 'dusunuyor', wp: 'dusunuyor', tekrar: 'demo', uzun_vade: 'dusunuyor', gelmedi: 'toplanti', kayip: 'kayip' }
       const p: Partial<Deal> = { stage: stageOf[result], notes: [deal.notes, `${new Date().toLocaleDateString('tr-TR')}: ${label}${note ? ' — ' + note : ''}`].filter(Boolean).join('\n') }
       if (result === 'satis' || result === 'teklif') {
         p.package = pkg || deal.package || null
