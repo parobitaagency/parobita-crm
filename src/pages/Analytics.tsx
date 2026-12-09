@@ -1,4 +1,3 @@
-import { NudgeInline } from '../components/IdleNudge'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LOST_REASONS, PACKAGES, STAGES, supabase, tl } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -485,8 +484,6 @@ export default function Analytics() {
         <Kpi k="Arama" v={cur.calls.length} prev={hasPrev ? prev.calls.length : undefined} fmt={String} vs={vs} />
         <Kpi k="Toplantı" v={cur.meet} prev={hasPrev ? prev.meet : undefined} fmt={String} vs={vs} />
       </div>
-
-      {!fake && cur.calls.length === 0 && cur.won.length === 0 && <NudgeInline text="Bu dönemde ne arama var ne satış." />}
 
       {insights.length > 0 && (
         <div className="callout neutral insights">
