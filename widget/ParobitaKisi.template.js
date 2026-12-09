@@ -1,5 +1,6 @@
 // Parobita Kisi — Scriptable betiği (adı tam olarak "Parobita Kisi" olmalı)
-// mode=prep : seans başında CRM'de seçilenler + sıradaki 100 lead'i rehbere ekler
+// mode=prep : seans başında CRM'de seçilenler + sıradaki 150 lead'i rehbere ekler
+//             (150: Senkron telefondaki 80'lik listeyi rehbere dokunmadan yeniler; çevrimdışı aranacaklar da rehberde olsun)
 // mode=queue: sadece CRM'de "Rehbere kaydet" ile seçilenleri ekler (ret=1 ile CRM'e döner)
 // mode=add  : tek numara ekler numarayı rehbere "İşletme · bilgi" adıyla ekler (arama ekranında ad görünsün)
 // mode=clean: (her gün 21:30 Kestirmeler otomasyonu, Run Script parametresi "clean") "Parobita Arama" şirketli kişilerden red / yanlış numara / ayıklanmış olanları ve kopyaları siler
@@ -12,6 +13,41 @@ const q = Object.assign({}, args.queryParameters || {})
 const sp = (args.shortcutParameter ?? (args.plainTexts || [])[0])
 if (!q.mode && typeof sp === "string" && sp.trim()) q.mode = sp.trim().toLowerCase()
 const digits = (s) => String(s || "").replace(/\D/g, "").slice(-10)
+
+// Rehberde soyad: "· Niş · Semt" (puan yok). Niş CRM'de boş/"Diğer" ise işletme adından çıkarılır.
+const NIS = [
+  ["İç Giyim", /iç giyim|lingerie/],
+  ["Gelinlik", /gelinlik|bride|wedding dress|abiye|her davete/],
+  ["Fotoğrafçı", /fotoğraf|photo|media|prodüksiyon|production/],
+  ["Çikolata", /çikolata|chocolate|şekerleme|lokum/],
+  ["Pastane", /pastane|patisserie|pâtisserie|cake|bakery|bakehouse|boulangerie|baked|fırın|börek|tatlı|dessert/],
+  ["Kahveci", /kahve|coffee|caf[eé]|kafe|espresso|roastery/],
+  ["Çiçekçi", /çiçek|flower|flora|floral|balon/],
+  ["Düğün Mekânı", /kır düğün|düğün salon|wedding|davet|hall\b|kasr|konak|garden|bahçe|event|ceremony|organizasyon|kına/],
+  ["Peyzaj", /peyzaj|fidan|bitki|landscape/],
+  ["Dekorasyon", /perde|halı|avize|mobilya|şömine|dekor|decor|home|ev tekstil|aydınlatma/],
+  ["Parfüm", /parf[uü]m|perfume/],
+  ["Çanta", /çanta|valiz|bag/],
+  ["Butik", /butik|boutique|moda|collection|giyim|elbise|tekstil|fashion|classic|stil/],
+  ["Sanat/Atölye", /sanat|art\b|arte|galeri|gallery|antika|akademi|atölye|workshop|elsanat|el sanat|pul|kavanoz/],
+  ["Spor/Dans", /dans|dance|sport|fit\b|fitness|studio|stüdyo|pilates|yoga/],
+  ["Çocuk", /çocuk|oyun|kids|parti evi/],
+  ["Şarküteri", /şarküteri|yöresel|ege'den|ege|gurme|delicatessen/],
+  ["Restoran", /restoran|restaurant|eatery|sandwich|kahvaltı|tava|chef|şef|cook|dine|mozza|lokanta/],
+  ["Optik", /optik|optic/],
+]
+function nis(name, info) {
+  const parts = String(info || "").split(" · ").map((p) => p.trim()).filter((p) => p && p !== "-" && !p.startsWith("★"))
+  // info = [niş?, semt] — niş "Diğer" ise sunucu zaten atıyor; 2 parça varsa ilki niştir
+  let n = parts.length >= 2 ? parts[0] : ""
+  const semt = (parts.length >= 2 ? parts[1] : parts[0] || "").split(/[(/,]/)[0].trim()
+  if (!n || /^diğer$/i.test(n)) {
+    const t = String(name || "").toLocaleLowerCase("tr")
+    const hit = NIS.find(([, re]) => re.test(t))
+    n = hit ? hit[0] : ""
+  }
+  return [n, semt].filter(Boolean).join(" · ")
+}
 
 async function containers() { return await ContactsContainer.all() }
 
@@ -26,7 +62,8 @@ async function add() {
   const existing = (await mine()).find((c) => c.phoneNumbers.some((p) => digits(p.value) === digits(phone)))
   const c = existing || new Contact()
   c.givenName = q.name || "İşletme"
-  c.familyName = q.info ? q.info.replace(/^·\s*/, "· ") : ""
+  const inf = nis(q.name, String(q.info || "").replace(/^·\s*/, ""))
+  c.familyName = inf ? "· " + inf : ""
   c.organizationName = ORG
   if (!existing) {
     c.phoneNumbers = [{ label: "mobile", value: phone }]
@@ -59,7 +96,7 @@ async function sync() {
 
 // Seans başı (prep): CRM'de seçilip kuyruğa alınanlar + sıradaki 60 lead. queue: sadece CRM'de seçilenler.
 async function prep(onlyQueue) {
-  const list = onlyQueue ? await rpc("sc_contact_queue", {}) : await rpc("sc_contact_prep", { lim: 100 })
+  const list = onlyQueue ? await rpc("sc_contact_queue", {}) : await rpc("sc_contact_prep", { lim: 150 })
   const existing = await mine()
   const byPhone = new Map(existing.map((c) => [digits((c.phoneNumbers[0] || {}).value), c]))
   const cont = (await ContactsContainer.default()).identifier
@@ -67,7 +104,8 @@ async function prep(onlyQueue) {
     const p = digits(x.phone); if (!p) continue
     const c = byPhone.get(p) || new Contact()
     c.givenName = x.name
-    c.familyName = x.info ? "· " + x.info : ""
+    const inf = nis(x.name, x.info)
+    c.familyName = inf ? "· " + inf : ""
     c.organizationName = ORG
     if (byPhone.has(p)) Contact.update(c)
     else { c.phoneNumbers = [{ label: "mobile", value: x.phone }]; Contact.add(c, cont); byPhone.set(p, c) }
