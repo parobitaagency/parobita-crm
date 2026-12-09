@@ -244,7 +244,9 @@ export default function Analytics() {
   const [larp, setLarp] = useState(() => localStorage.getItem('pb-larp') === '1')
   const [goal, setGoal] = useState(() => Number(localStorage.getItem('pb-larp-goal')) || 200_000)
   const [pool, setPool] = useState<PoolLead[]>([])
-  useEffect(() => { localStorage.setItem('pb-larp', larp ? '1' : '0'); localStorage.setItem('pb-larp-goal', String(goal)) }, [larp, goal])
+  // Gerçek gibi: potansiyel açıkken açıklama, plan ve "gerçeğe göre" ibareleri gizlenir; ekran normal Analiz gibi görünür
+  const [real, setReal] = useState(() => localStorage.getItem('pb-larp-real') === '1')
+  useEffect(() => { localStorage.setItem('pb-larp', larp ? '1' : '0'); localStorage.setItem('pb-larp-goal', String(goal)); localStorage.setItem('pb-larp-real', real ? '1' : '0') }, [larp, goal, real])
   useEffect(() => {
     if (!larp || pool.length) return
     supabase.from('leads').select('business_name, niche, district').in('status', ['yeni', 'acmadi', 'sonra_ara', 'uzun_vade']).neq('source', 'test').limit(500)
@@ -353,9 +355,15 @@ export default function Analytics() {
   }, [larp, goal, rates, pool, period, who, people]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cur = fake ?? m.cur
+  const stealth = !!fake && real
   const prev = fake ? m.cur : m.prev
   const hasPrev = fake ? true : period !== 'tumu'
-  const vs = fake ? 'şu anki gerçeğe göre' : undefined
+  const vs = fake && !real ? 'şu anki gerçeğe göre' : undefined
+  // Gerçek gibi modda "önceki dönem" gerçek veri değil, potansiyelin biraz gerisi (inandırıcı artış)
+  const pk = stealth
+    ? (() => { const won = Math.max(1, Math.round(cur.won.length * 0.8)); const rev = Math.round(cur.rev * 0.83 / 1000) * 1000
+        return { rev, won, avg: rev / won, paid: Math.round(cur.paid * 0.8 / 1000) * 1000, calls: Math.round(cur.calls.length * 0.88), meet: Math.round(cur.meet * 0.79) } })()
+    : { rev: prev.rev, won: prev.won.length, avg: prev.avg, paid: prev.paid, calls: prev.calls.length, meet: prev.meet }
 
   // Zaman serisi: ≤ 45 gün günlük, ≤ 200 gün haftalık, üstü aylık
   const series = useMemo(() => {
@@ -452,10 +460,10 @@ export default function Analytics() {
           <option value="">Herkes</option>
           {people.map((p) => <option key={p.id} value={p.id}>{p.full_name.split(' ')[0]}</option>)}
         </select>
-        <button className={'tab' + (larp ? ' on' : '')} onClick={() => setLarp(!larp)} title="Hedefe göre potansiyel görünümü">🎭 Potansiyel</button>
+        <button className={'tab' + (larp && !real ? ' on' : '')} onClick={() => { if (larp && real) setReal(false); else setLarp(!larp) }} title="Hedefe göre potansiyel görünümü">🎭 Potansiyel</button>
       </div>
 
-      {fake && (
+      {fake && !real && (
         <div className="callout neutral larp">
           <div className="ic">🎭</div>
           <div className="grow">
@@ -463,6 +471,7 @@ export default function Analytics() {
               <span className="muted">Aylık hedef</span>
               {GOALS.map((g) => <button key={g} className={'chip' + (goal === g ? ' on' : '')} onClick={() => setGoal(g)}>{short(g)} ₺</button>)}
               <input className="larp-in" inputMode="numeric" value={goal.toLocaleString('tr-TR')} onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '')); if (n) setGoal(Math.min(n, 10_000_000)) }} />
+              <button className="chip" onClick={() => setReal(true)} title="Açıklamaları ve planı gizle; 🎭'a tekrar basınca geri gelir">👁 Gerçek gibi göster</button>
             </div>
             <div style={{ marginTop: 8 }}>
               Bu ekran <b>{tl(goal)}/ay</b> hızında böyle görünürdü: {fake.calls.length} arama → {fake.meet} toplantı → {fake.won.length} satış.
@@ -477,12 +486,12 @@ export default function Analytics() {
       )}
 
       <div className="stats stats-6">
-        <Kpi k="Ciro" v={cur.rev} prev={hasPrev ? prev.rev : undefined} fmt={tl} vs={vs} hint={forecast ? `Ay sonu tahmini ${tl(forecast)}` : undefined} />
-        <Kpi k="Satış" v={cur.won.length} prev={hasPrev ? prev.won.length : undefined} fmt={String} vs={vs} />
-        <Kpi k="Ortalama satış" v={cur.avg} prev={hasPrev ? prev.avg : undefined} fmt={tl} vs={vs} />
-        <Kpi k="Tahsilat" v={cur.paid} prev={hasPrev ? prev.paid : undefined} fmt={tl} vs={vs} />
-        <Kpi k="Arama" v={cur.calls.length} prev={hasPrev ? prev.calls.length : undefined} fmt={String} vs={vs} />
-        <Kpi k="Toplantı" v={cur.meet} prev={hasPrev ? prev.meet : undefined} fmt={String} vs={vs} />
+        <Kpi k="Ciro" v={cur.rev} prev={hasPrev ? pk.rev : undefined} fmt={tl} vs={vs} hint={forecast ? `Ay sonu tahmini ${tl(forecast)}` : undefined} />
+        <Kpi k="Satış" v={cur.won.length} prev={hasPrev ? pk.won : undefined} fmt={String} vs={vs} />
+        <Kpi k="Ortalama satış" v={cur.avg} prev={hasPrev ? pk.avg : undefined} fmt={tl} vs={vs} />
+        <Kpi k="Tahsilat" v={cur.paid} prev={hasPrev ? pk.paid : undefined} fmt={tl} vs={vs} />
+        <Kpi k="Arama" v={cur.calls.length} prev={hasPrev ? pk.calls : undefined} fmt={String} vs={vs} />
+        <Kpi k="Toplantı" v={cur.meet} prev={hasPrev ? pk.meet : undefined} fmt={String} vs={vs} />
       </div>
 
       {insights.length > 0 && (
@@ -492,7 +501,7 @@ export default function Analytics() {
         </div>
       )}
 
-      {fake && <Plan goal={goal} rates={rates} />}
+      {fake && !real && <Plan goal={goal} rates={rates} />}
 
       <h2 className="section">Ciro</h2>
       <div className="viz-card">
