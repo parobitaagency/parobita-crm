@@ -10,6 +10,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import OfflineBar from './components/OfflineBar'
 import MilestoneWatch from './components/MilestoneWatch'
 import Asistan from './components/Asistan'
+import Splash from './components/Splash'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
         <MilestoneWatch />
         <Asistan />
       </SessionProvider>
+      <Splash />
     </BrowserRouter>
     </ErrorBoundary>
   </StrictMode>,

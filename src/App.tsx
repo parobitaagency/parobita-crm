@@ -191,7 +191,7 @@ const BILL_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="ht
 <path d="M30 33h22M104 33h20" stroke="#5d7a55" stroke-width=".6" opacity=".5"/>
 </svg>`)
 
-function MoneyRain() {
+export function MoneyRain() {
   const bills = useMemo(() => {
     let seed = 7
     const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280)
