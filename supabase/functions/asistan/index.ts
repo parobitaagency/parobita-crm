@@ -94,13 +94,13 @@ async function snapshot(c: Ctx) {
 }
 
 // ---- araçların yürütülmesi ----
-type Ctx = { db: SupabaseClient; adm: SupabaseClient; uid: string; people: { id: string; full_name: string }[] }
+type Ctx = { db: SupabaseClient; adm: SupabaseClient; uid: string; people: { id: string; full_name: string; nick?: string | null }[] }
 const who = (c: Ctx, k?: string) => {
   if (!k || k === 'ben') return [c.uid]
   if (k === 'herkes') return c.people.map((p) => p.id)
-  const p = c.people.find((x) => x.full_name.toLowerCase().startsWith(k)); return p ? [p.id] : [c.uid]
+  const p = c.people.find((x) => x.full_name.toLowerCase().startsWith(k) || (x.nick ?? '').toLowerCase().startsWith(k)); return p ? [p.id] : [c.uid]
 }
-const nameOf = (c: Ctx, id: string) => c.people.find((p) => p.id === id)?.full_name.split(' ')[0] ?? '?'
+const nameOf = (c: Ctx, id: string) => ((p) => p ? (p.nick?.trim() || p.full_name.split(' ')[0]) : '?')(c.people.find((p) => p.id === id))
 
 async function readTool(c: Ctx, name: string, a: Record<string, unknown>) {
   if (name === 'istatistik') {
@@ -220,7 +220,7 @@ Deno.serve(async (req) => {
   if (!token) return json({ error: 'Giriş gerekli.' }, 401)
   const db = createClient(URL_, ANON, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } })
   const adm = createClient(URL_, SERVICE, { auth: { persistSession: false } })
-  const [{ data: u }, { data: people }] = await Promise.all([db.auth.getUser(token), adm.from('profiles').select('id,full_name')])
+  const [{ data: u }, { data: people }] = await Promise.all([db.auth.getUser(token), adm.from('profiles').select('*')])
   if (!u?.user) return json({ error: 'Giriş gerekli.' }, 401)
   const uid = u.user.id
   const me = (people ?? []).find((p) => p.id === uid)

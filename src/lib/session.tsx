@@ -61,8 +61,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!session) { setMe(null); return }
     ;(async () => {
       try {
-      const { data, error } = await supabase.from('profiles').select('id, full_name, role').order('full_name')
-      let list = (data ?? []) as Profile[]
+      const { data, error } = await supabase.from('profiles').select('*').order('full_name')
+      let list: Profile[] = ((data ?? []) as Profile[]).map(({ id, full_name, role, nick }) => ({ id, full_name, role, nick: nick ?? null }))
       // İnternet yoksa en son kaydedilen kullanıcı bilgisini kullan
       if (error || !list.length) {
         try { list = JSON.parse(localStorage.getItem('pb-people') ?? '[]') as Profile[] } catch { list = [] }

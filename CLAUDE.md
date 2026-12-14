@@ -204,7 +204,7 @@ Son güncelleme: 4 Aralık 2026, 18:05 (Europe/Istanbul)
 - **Korhan Yetimoğlu:** Ortak (50/50). Hem arıyor hem toplantıya gidiyor. Satıştan sonra ürünleri o yüklüyor, siteyi Burak yapıyor. Arayıcı ekibi kurma fikri ve sorumluluğu onda. CRM hesabı korhanyetimoglu68@gmail.com, rolü owner. Kendi kısayol tokenı var.
 - **Burak** CRM'de burak@parobita.com, rolü owner.
 - İkisi de `owner`.
-- **Cem (tam adı Dikran Cem Çoban):** Ekibin ilk arayıcısı (Ara 2026), rolü `caller`, komisyonla çalışır; sadece arama yapar, toplantıya ve takibe kurucular gider. Hesabı henüz açılmadı (bkz. 055).
+- **Cem (tam adı Dikran Cem Çoban; CRM'de kısa adı `profiles.nick` = "Cem"):** Ekibin ilk arayıcısı (Ara 2026), rolü `caller`, komisyonla çalışır; sadece arama yapar, toplantıya ve takibe kurucular gider. Hesabı henüz açılmadı (bkz. 055).
 
 ---
 

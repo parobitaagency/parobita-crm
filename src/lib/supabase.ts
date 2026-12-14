@@ -11,7 +11,9 @@ configureOffline(async () => (await supabase.auth.getSession()).data.session?.ac
 
 export type LeadStatus = 'yeni' | 'acmadi' | 'sonra_ara' | 'red' | 'toplanti' | 'musteri' | 'wp' | 'uzun_vade' | 'gecersiz'
 
-export interface Profile { id: string; full_name: string; role: 'owner' | 'caller' }
+export interface Profile { id: string; full_name: string; role: 'owner' | 'caller'; nick?: string | null }
+/** Listelerde gösterilen kısa ad: varsa nick (ör. "Cem"), yoksa tam adın ilk kelimesi. */
+export const shortName = (p?: { full_name?: string | null; nick?: string | null } | null) => p?.nick?.trim() || (p?.full_name ?? '').split(' ')[0]
 
 export interface Lead {
   id: string

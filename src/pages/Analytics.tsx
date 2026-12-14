@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { LOST_REASONS, PACKAGES, STAGES, supabase, tl } from '../lib/supabase'
+import { LOST_REASONS, PACKAGES, STAGES, supabase, tl, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { GOALS, rng, useLarp, worldMonth } from '../lib/larp'
 
@@ -261,7 +261,7 @@ export default function Analytics() {
     ? [new Date(r[0].getFullYear(), r[0].getMonth() - 1, 1), new Date(r[0].getFullYear(), r[0].getMonth() - 1, Math.min(new Date(r[1].getTime() - 1).getDate(), 31), 23, 59)]
     : [new Date(r[0].getTime() - span), r[0]]
   const mine = (uid: string | null | undefined) => !who || uid === who
-  const nameOf = (id: string | null) => people.find((p) => p.id === id)?.full_name.split(' ')[0] ?? '—'
+  const nameOf = (id: string | null) => (shortName(people.find((p) => p.id === id)) || '—')
 
   const m = useMemo(() => {
     const ds = deals.filter((d) => mine(d.owner_id ?? d.caller_id))
@@ -459,7 +459,7 @@ export default function Analytics() {
         <span className="spacer" />
         <select className="filter" value={who} onChange={(e) => setWho(e.target.value)}>
           <option value="">Herkes</option>
-          {people.map((p) => <option key={p.id} value={p.id}>{p.full_name.split(' ')[0]}</option>)}
+          {people.map((p) => <option key={p.id} value={p.id}>{shortName(p)}</option>)}
         </select>
         {me?.role === 'owner' && <button className={'tab' + (larp && !real ? ' on' : '')} onClick={() => { if (larp && real) setReal(false); else setLarp(!larp) }} title="Hedefe göre potansiyel görünümü">🎭 Potansiyel</button>}
       </div>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Panel, { Prop } from './Panel'
 import WhenPicker, { type When } from './WhenPicker'
 import { fmtWhen } from '../lib/when'
-import { STATUS, supabase, telHref, waLink, type Lead, type LeadStatus } from '../lib/supabase'
+import { STATUS, supabase, telHref, waLink, type Lead, type LeadStatus, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { blockerAt, busyLabel, useBusy } from '../lib/busy'
 
@@ -118,7 +118,7 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
         </div>
       )}
       {outcome === 'wp' && l.phone && me && (
-        <a className="btn big" style={{ width: '100%', marginBottom: 8 }} href={waLink(l.phone, me.full_name.split(' ')[0])} target="_blank" rel="noreferrer"
+        <a className="btn big" style={{ width: '100%', marginBottom: 8 }} href={waLink(l.phone, shortName(me))} target="_blank" rel="noreferrer"
           onClick={() => supabase.from('leads').update({ wa_sent_at: new Date().toISOString() }).eq('id', l.id).then(() => {})}>💬 Şimdi WhatsApp’tan gönder</a>
       )}
       {outcome === 'gecersiz' && <div className="callout neutral"><span className="ic">🚫</span>Bu numara arama listesinden çıkar.</div>}

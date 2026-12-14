@@ -2,7 +2,7 @@
 // Kural (Burak, 14 Ara): planlı bir toplantıyla arasında en az 30 dk yol payı olmalı,
 // yani en erken o toplantının bitişinden 30 dk sonrası; yeni toplantı da (varsayılan 60 dk) bir sonrakine 30 dk kala bitmeli.
 import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
+import { supabase, shortName } from './supabase'
 import { useSession } from './session'
 
 export interface Busy { s: number; e: number; flex: boolean; who: string }
@@ -43,7 +43,7 @@ export function useBusy(skip?: string | null, enabled = true) {
     let alive = true
     const d1 = new Date(Date.now() - 86400000).toISOString()
     const d2 = new Date(Date.now() + 400 * 86400000).toISOString()
-    const first = (id: string | null) => (people.find((p) => p.id === id)?.full_name ?? '').split(' ')[0]
+    const first = (id: string | null) => shortName(people.find((p) => p.id === id))
     ;(async () => {
       const r = await supabase.rpc('busy_slots', { d1, d2, skip: skip ?? null })
       let out: Busy[] | null = null
