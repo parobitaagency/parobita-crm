@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { supabase, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { larpRivalry, useLarp } from '../lib/larp'
 
@@ -71,7 +71,7 @@ export default function Rivalry() {
           return (
             <div key={r.id} className={'rival' + (done ? ' hit' : '')}>
               <div className="rival-head">
-                <span className="rival-name">{r.full_name.split(' ')[0]}</span>
+                <span className="rival-name">{shortName(people.find((p) => p.id === r.id) ?? r)}</span>
                 {r.today_calls > 0 && r.today_calls === topToday && <span title="Bugün önde">👑</span>}
                 {st !== undefined && <span className="streak" title="Hedefi tutturduğu ardışık gün">🔥 {st}</span>}
               </div>
@@ -92,7 +92,7 @@ export default function Rivalry() {
           return (
             <div key={r.id} className="rival">
               <div className="rival-head">
-                <span className="rival-name">{r.full_name.split(' ')[0]}</span>
+                <span className="rival-name">{shortName(people.find((p) => p.id === r.id) ?? r)}</span>
                 {r.week_calls > 0 && r.week_calls === topCalls && <span title="Haftanın en çok arayanı">🏆</span>}
               </div>
               <div className={'rival-level' + (r.ezik > 0 ? ' bad' : '')}>{lv.e} {lv.t}</div>

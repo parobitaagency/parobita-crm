@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Panel, { fromLocalInput, toLocalInput } from './Panel'
-import { supabase, type CalEvent } from '../lib/supabase'
+import { supabase, type CalEvent, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 
 export default function EventPanel({ event, onClose, onSaved, onDeleted }: {
@@ -45,7 +45,7 @@ export default function EventPanel({ event, onClose, onSaved, onDeleted }: {
       </div>
       <div className="field"><label>Kimin takvimi</label>
         <div className="chips">
-          {people.map((p) => <button key={p.id} className={'chip' + (e.owner_id === p.id ? ' on' : '')} onClick={() => setE({ ...e, owner_id: p.id })}>{p.full_name.split(' ')[0]}</button>)}
+          {people.map((p) => <button key={p.id} className={'chip' + (e.owner_id === p.id ? ' on' : '')} onClick={() => setE({ ...e, owner_id: p.id })}>{shortName(p)}</button>)}
         </div>
       </div>
       <div className="field"><label>Yer</label>

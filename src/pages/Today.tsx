@@ -3,7 +3,7 @@ import { MILESTONES } from '../lib/milestones'
 import StartSession from '../components/StartSession'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { STATUS, supabase, tl, waLink, type Lead, type Meeting } from '../lib/supabase'
+import { STATUS, supabase, tl, waLink, type Lead, type Meeting, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { MeetingRow } from './Meetings'
 import MeetingPanel from '../components/MeetingPanel'
@@ -54,7 +54,7 @@ export default function Today() {
     <div className="page">
       <div className="page-head">
         <div className="page-icon">☀︎</div>
-        <h1 className="title">{hello}, {me?.full_name.split(' ')[0]}</h1>
+        <h1 className="title">{hello}, {shortName(me)}</h1>
         <div className="subtitle">{new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       </div>
 
@@ -89,7 +89,7 @@ export default function Today() {
           <div className="list">{wa.map((l) => (
             <div key={l.id} className="item">
               <div className="grow" onClick={() => setOpenL(l)}><div className="t">{l.business_name}</div><div className="s">{[l.district, l.phone].filter(Boolean).join(' · ')}</div></div>
-              <a className="btn primary" href={waLink(l.phone, me?.full_name.split(' ')[0] ?? '')} target="_blank" rel="noreferrer"
+              <a className="btn primary" href={waLink(l.phone, shortName(me))} target="_blank" rel="noreferrer"
                 onClick={(e) => {
                   // Potansiyel modunda bu işletmeyle gerçekte konuşulmadı: WhatsApp açılmasın
                   if (larp.on) { e.preventDefault(); window.dispatchEvent(new Event('pb-larp-blocked')); return }

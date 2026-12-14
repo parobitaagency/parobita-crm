@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase, tl } from '../lib/supabase'
+import { supabase, tl, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { ERA, MILESTONES } from '../lib/milestones'
 import { larpGoals, useLarp } from '../lib/larp'
@@ -104,7 +104,7 @@ export default function Goals() {
           <div className="lv-quests">
             {people.map((p) => {
               const n = g.today.filter((c) => c.user_id === p.id).length
-              return <Quest key={p.id} icon={n >= g.dailyCalls ? '✅' : '📞'} label={`${p.id === me?.id ? 'Bugün' : p.full_name.split(' ')[0] + ' bugün'} ${g.dailyCalls} arama`} sub="günlük görev" done={n} of={g.dailyCalls} />
+              return <Quest key={p.id} icon={n >= g.dailyCalls ? '✅' : '📞'} label={`${p.id === me?.id ? 'Bugün' : shortName(p) + ' bugün'} ${g.dailyCalls} arama`} sub="günlük görev" done={n} of={g.dailyCalls} />
             })}
             <Quest icon={weekMeet >= g.weeklyMeet ? '✅' : '🤝'} label={`Bu hafta ${g.weeklyMeet} toplantı`} sub="ekip, haftalık görev" done={weekMeet} of={g.weeklyMeet} />
           </div>

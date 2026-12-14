@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Panel from './Panel'
-import { supabase } from '../lib/supabase'
+import { supabase, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 
 // CRM asistanı (Gemini ücretsiz katman, sunucuda `asistan` edge function). Yazma işleri "Onayla" ile çalışır.
@@ -80,7 +80,7 @@ export default function Asistan() {
     await supabase.from('feature_requests').update({ status, decided_at: new Date().toISOString() } as never).eq('id', id)
     loadReqs()
   }
-  const nameOf = (id: string) => people.find((p) => p.id === id)?.full_name.split(' ')[0] ?? ''
+  const nameOf = (id: string) => shortName(people.find((p) => p.id === id))
 
   const SUGGEST = ['Bu hafta kaç arama yaptık?', 'Yarın toplantım var mı?', 'Bugün kimi tekrar aramalıyım?', 'Maraton nasıl çalışıyor?']
 

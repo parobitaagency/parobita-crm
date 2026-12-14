@@ -9,18 +9,22 @@
 -- Uygula: python3 scripts/sql.py supabase/055_ekip_cem.sql
 -- Cem'in hesabı açılınca: python3 scripts/sql.py --q "select setup_caller('<cem e-posta>', 'Dikran Cem Çoban')"
 
+-- ---------- 0) Kısa ad ----------
+-- Listelerde, seçicilerde ve bildirimlerde tam adın ilk kelimesi yerine bu gösterilir (ör. "Dikran Cem Çoban" → "Cem").
+alter table public.profiles add column if not exists nick text;
+
 -- ---------- 1) Arayıcı kurulumu ----------
-create or replace function public.setup_caller(mail text, ad text default 'Dikran Cem Çoban', per_owner int default 25)
+create or replace function public.setup_caller(mail text, ad text default 'Dikran Cem Çoban', per_owner int default 25, kisa text default 'Cem')
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare uid uuid; o record; n int; total int := 0; had int;
 begin
   select id into uid from auth.users where lower(email) = lower(mail);
   if uid is null then return jsonb_build_object('ok', false, 'error', 'Bu e-postayla hesap yok. Önce Supabase > Authentication > Add user ile hesabı aç.'); end if;
-  insert into profiles(id, full_name, role) values (uid, ad, 'caller')
-    on conflict (id) do update set role = 'caller', full_name = excluded.full_name;
+  insert into profiles(id, full_name, role, nick) values (uid, ad, 'caller', nullif(kisa, ''))
+    on conflict (id) do update set role = 'caller', full_name = excluded.full_name, nick = excluded.nick;
   select count(*) into had from leads where assigned_to = uid;
   if had > 0 then return jsonb_build_object('ok', true, 'uid', uid, 'note', 'Zaten ' || had || ' lead atanmış, yeni atama yapılmadı.'); end if;
-  for o in select id, full_name from profiles where role = 'owner' order by full_name loop
+  for o in select id, full_name, nick from profiles where role = 'owner' order by full_name loop
     with pick as (
       select l.id from leads l
       where l.assigned_to = o.id and l.status = 'yeni' and l.excluded_reason is null and l.phone is not null
@@ -31,13 +35,13 @@ begin
       order by l.list_date nulls last, l.sort_order nulls last, l.id
       limit per_owner
     )
-    update leads set assigned_to = uid, served_at = null, served_by = null, notes = concat_ws(' · ', nullif(notes, ''), 'Başlangıç listesi: ' || split_part(o.full_name, ' ', 1) || '''dan')
+    update leads set assigned_to = uid, served_at = null, served_by = null, notes = concat_ws(' · ', nullif(notes, ''), 'Başlangıç listesi: ' || coalesce(nullif(o.nick, ''), split_part(o.full_name, ' ', 1)) || '''dan')
     where id in (select id from pick);
     get diagnostics n = row_count; total := total + n;
   end loop;
   return jsonb_build_object('ok', true, 'uid', uid, 'assigned', total);
 end $$;
-revoke all on function public.setup_caller(text, text, int) from public, anon, authenticated;
+revoke all on function public.setup_caller(text, text, int, text) from public, anon, authenticated;
 
 -- ---------- 2) Dolu aralıklar ----------
 -- Planlı her toplantı (kim kurmuş olursa olsun; kurucular toplantılara birlikte gidiyor).
@@ -46,7 +50,7 @@ create or replace function public.busy_slots(d1 timestamptz, d2 timestamptz, ski
 returns table (starts_at timestamptz, ends_at timestamptz, flex boolean, who text)
 language sql stable security definer set search_path = public as $$
   select m.scheduled_at, meeting_end(m.scheduled_at, m.duration_min, m.time_flex), m.time_flex,
-         coalesce(split_part(p.full_name, ' ', 1), '')
+         coalesce(nullif(p.nick, ''), split_part(p.full_name, ' ', 1), '')
   from meetings m left join profiles p on p.id = m.created_by
   where m.status = 'planli' and m.scheduled_at is not null
     and m.scheduled_at < d2 and meeting_end(m.scheduled_at, m.duration_min, m.time_flex) > d1
@@ -68,8 +72,8 @@ begin
              and m.scheduled_at < new.scheduled_at + make_interval(mins => new.duration_min + 30)
   loop
     select business_name into nb from leads where id = new.lead_id;
-    select split_part(full_name, ' ', 1) into who from profiles where id = new.created_by;
-    select split_part(full_name, ' ', 1) into ow from profiles where id = o.created_by;
+    select coalesce(nullif(nick, ''), split_part(full_name, ' ', 1)) into who from profiles where id = new.created_by;
+    select coalesce(nullif(nick, ''), split_part(full_name, ' ', 1)) into ow from profiles where id = o.created_by;
     tgt := array(select id from profiles where role = 'owner') || array[new.created_by, o.created_by] || new.attendees || o.attendees;
     perform notify(tgt, 'cakisma', '⚠️ Toplantı çakışması',
       coalesce(who, '?') || ': ' || nb || ' · ' || to_char(new.scheduled_at at time zone 'Europe/Istanbul', 'DD.MM HH24:MI')
