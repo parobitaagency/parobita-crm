@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { GOALS, useLarp, useLarpBlocked } from '../lib/larp'
+import { useSession } from '../lib/session'
 
 const short = (n: number) => n >= 1_000_000 ? (n / 1_000_000).toFixed(1).replace('.0', '').replace('.', ',') + 'M' : Math.round(n / 1000) + 'B'
 
 // Her ekranın üstünde: mod açıkken "bu veriler gerçek değil" şeridi (dokununca hedef seçimi).
 // "Gerçek gibi" seçilince şerit gizlenir; sağ üstteki 🎭 düğmesi her zaman durur (açar / kapatır / şeridi geri getirir).
 export default function LarpBar() {
+  const { me } = useSession()
+  if (me?.role !== 'owner') return null // potansiyel modu sadece kurucularda
+  return <LarpBarInner />
+}
+
+function LarpBarInner() {
   const { on, real, goal, setOn, setReal, setGoal, world } = useLarp()
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState(false)

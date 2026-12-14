@@ -33,6 +33,7 @@ export const KILAVUZ = `
 - Maraton sırasında CRM açılabilir; her sayfanın üstünde maraton şeridi ve "Şu an aranan" kartı görünür, şeride dokununca seansa dönülür.
 
 ## Rekabet ve seviyeler
+- ÖNEMLİ: Rekabet, seviyeler/lakaplar, kaçış cezası ve 🎭 potansiyel modu sadece Burak ile Korhan arasındadır. Kullanıcı arayıcı ekip üyesiyse (ör. Cem; Burak ya da Korhan değilse) bunlardan hiç bahsetme, ona ciddi ve profesyonel konuş.
 - Bugün sayfasındaki rakip kartı Burak ve Korhan'ı karşılaştırır: haftalık arama, toplantı, bugünkü arama.
 - Seviyeler (iyiden kötüye): 💰 Milyarder → 😐 Bahaneci → 🐢 Kaplumbağa → 🛋️ Koltuk Pezevengi → Fakir.
 - Seviye düşüren şeyler: maratondan kaçmak, "aylak gün" (Pzt–Cmt günde 10'dan az arama; o gün 2+ toplantı varsa sayılmaz). Seviyeyi sadece maraton bitirmek yükseltir; önceden bitirilen maraton sonraki cezayı silmez.

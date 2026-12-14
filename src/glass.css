@@ -848,3 +848,8 @@ body::after {
   box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: whenIn .4s var(--spring) backwards; }
 @media (min-width: 900px) { .larp-toast { bottom: 28px; } }
 .larp-sample { font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: rgba(191,90,242,.12); margin-bottom: 10px; }
+
+/* Dolu toplantı saatleri (055, Cem): seçilemez, soluk + üstü çizili */
+.wheel-item.off { opacity: .22; text-decoration: line-through; }
+.when-note { font-size: 13px; line-height: 1.35; color: var(--danger); padding: 0 14px; }
+.when-busy { font-size: 12.5px; line-height: 1.35; color: var(--text-2); padding: 0 14px; }

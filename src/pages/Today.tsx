@@ -58,7 +58,7 @@ export default function Today() {
         <div className="subtitle">{new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       </div>
 
-      <LevelCard />
+      {me?.role === 'owner' && <LevelCard />}
 
       <PushToggle />
 

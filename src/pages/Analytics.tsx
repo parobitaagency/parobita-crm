@@ -231,7 +231,7 @@ function Plan({ goal, rates }: { goal: number; rates: Rates }) {
 /* ---------- Sayfa ---------- */
 
 export default function Analytics() {
-  const { people } = useSession()
+  const { me, people } = useSession()
   const [deals, setDeals] = useState<ADeal[]>([])
   const [calls, setCalls] = useState<ACall[]>([])
   const [meets, setMeets] = useState<AMeet[]>([])
@@ -461,7 +461,7 @@ export default function Analytics() {
           <option value="">Herkes</option>
           {people.map((p) => <option key={p.id} value={p.id}>{p.full_name.split(' ')[0]}</option>)}
         </select>
-        <button className={'tab' + (larp && !real ? ' on' : '')} onClick={() => { if (larp && real) setReal(false); else setLarp(!larp) }} title="Hedefe göre potansiyel görünümü">🎭 Potansiyel</button>
+        {me?.role === 'owner' && <button className={'tab' + (larp && !real ? ' on' : '')} onClick={() => { if (larp && real) setReal(false); else setLarp(!larp) }} title="Hedefe göre potansiyel görünümü">🎭 Potansiyel</button>}
       </div>
 
       {fake && !real && (

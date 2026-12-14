@@ -157,8 +157,12 @@ const read = (k: string) => { try { return localStorage.getItem(k) } catch { ret
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* yok */ } }
 
 export function LarpProvider({ children }: { children: ReactNode }) {
-  const { me, people } = useSession()
-  const [on, setOnS] = useState(() => read('pb-larp') === '1')
+  const { me, people: allPeople } = useSession()
+  // Potansiyel modu sadece kurucular (Burak, Korhan) için; arayıcı ekip üyesi bu modu hiç görmez.
+  const owner = me?.role === 'owner'
+  const people = useMemo(() => allPeople.filter((p) => p.role === 'owner'), [allPeople])
+  const [onS, setOnS] = useState(() => read('pb-larp') === '1')
+  const on = onS && owner
   const [real, setRealS] = useState(() => read('pb-larp-real') === '1')
   const [goal, setGoalS] = useState(() => Number(read('pb-larp-goal')) || 200_000)
   const [data, setData] = useState<Real | null>(null)
@@ -167,7 +171,12 @@ export function LarpProvider({ children }: { children: ReactNode }) {
   const setOn = useCallback((b: boolean) => { setOnS(b); if (!b) setRealS(false) }, [])
   const setReal = useCallback((b: boolean) => setRealS(b), [])
   const setGoal = useCallback((n: number) => setGoalS(n), [])
-  useEffect(() => { write('pb-larp', on ? '1' : '0'); write('pb-larp-real', real ? '1' : '0'); write('pb-larp-goal', String(goal)); setLarpBlock(on) }, [on, real, goal])
+  useEffect(() => {
+    setLarpBlock(on)
+    if (!me) return // oturum yüklenmeden kayıtlı tercihi ezme
+    if (!owner) { write('pb-larp', '0'); return }
+    write('pb-larp', on ? '1' : '0'); write('pb-larp-real', real ? '1' : '0'); write('pb-larp-goal', String(goal))
+  }, [on, real, goal, me, owner])
 
   // Gerçek oranlar ve lead havuzu: sadece mod ilk açıldığında bir kez okunur
   useEffect(() => {

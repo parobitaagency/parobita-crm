@@ -6,6 +6,7 @@ import { meetingEnd } from '../lib/when'
 import { LOST_REASONS, PACKAGES, STAGES, supabase, telHref, type Deal, type Meeting, type Stage } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { isFake } from '../lib/larp'
+import { useBusy } from '../lib/busy'
 
 type Result = 'satis' | 'domain' | 'teklif' | 'dusunuyor' | 'danisacak' | 'wp' | 'tekrar' | 'uzun_vade' | 'gelmedi' | 'kayip'
 const RESULTS: [Result, string, string][] = [
@@ -36,6 +37,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
   const { people, refreshBadges } = useSession()
   const base = useBase()
   const [m, setM] = useState<Meeting>(meeting)
+  const busySlots = useBusy(meeting.id, !isFake(meeting.id))
   const [deal, setDeal] = useState<Deal | null>(null)
   const [result, setResult] = useState<Result | null>(null)
   const [pkg, setPkg] = useState('')
@@ -112,7 +114,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
       )}
       <div className="props">
         <Prop k="Zaman">
-          <WhenField value={{ iso: m.scheduled_at, flex: !!m.time_flex }} allowFlex empty="Saat girilmedi" onSave={(v) => patch({ scheduled_at: v.iso, time_flex: v.flex })} />
+          <WhenField value={{ iso: m.scheduled_at, flex: !!m.time_flex }} allowFlex busy={busySlots} empty="Saat girilmedi" onSave={(v) => patch({ scheduled_at: v.iso, time_flex: v.flex })} />
         </Prop>
         {!m.time_flex && <Prop k="Süre">
           <select value={m.duration_min} onChange={(e) => patch({ duration_min: Number(e.target.value) })}>
@@ -197,7 +199,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
           )}
           {result === 'tekrar' && (
             <div className="field"><label>Yeni görüşme ne zaman?</label>
-              <WhenPicker value={next} onChange={setNext} allowFlex defaultHour={14} />
+              <WhenPicker value={next} onChange={setNext} allowFlex defaultHour={14} busy={busySlots} />
             </div>
           )}
           {result && FOLLOW_QUICK[result] && (
