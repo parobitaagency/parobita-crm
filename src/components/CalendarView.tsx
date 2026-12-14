@@ -51,6 +51,9 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
   const isPhone = typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches
   const [view, setViewS] = useState<View>(() => (store.get('pb-cal-view') as View) || (isPhone ? '3gun' : 'hafta'))
   const [hp, setHp] = useState(() => Number(store.get('pb-cal-hp')) || 48)
+  // İşletme adlarını gizleyen görünüm (varsayılan kapalı, cihazda hatırlanır)
+  const [anon, setAnonS] = useState(() => store.get('pb-cal-anon') === '1')
+  const setAnon = (b: boolean) => { setAnonS(b); store.set('pb-cal-anon', b ? '1' : '0') }
   const [realMeetings, setMeetings] = useState<Meeting[]>([])
   // 🎭 Potansiyel modu: toplantılar hedef hızındaki sahte takvimden, özel etkinlikler gerçek
   const larp = useLarp()
@@ -113,11 +116,16 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
   const all: Item[] = useMemo(() => [
     ...meetings.filter((m) => m.scheduled_at).map((m) => {
       const s = new Date(m.scheduled_at!)
-      return { key: 'm' + m.id, start: s, end: new Date(s.getTime() + (m.duration_min || 60) * 60000), title: (m.time_flex ? '🌤 ' : '') + (m.leads?.business_name ?? 'Toplantı'),
-        sub: [m.leads?.district?.split(/[(/]/)[0].trim(), m.contact_name].filter(Boolean).join(' · ') || undefined, tone: toneOf(m.created_by), faded: m.status !== 'planli', warn: m.status === 'planli' && !(m.contact_name ?? '').trim() && !m.contact_unknown, kind: 'meeting' as const, ref: m }
+      const district = m.leads?.district?.split(/[(/]/)[0].trim()
+      const street = m.leads?.address?.split(',')[0].trim()
+      // "Yer + kişi" görünümü: işletme adı yok, başlıkta toplantı yeri, altında yetkilinin adı
+      const place = [district, street && street !== district ? street : null].filter(Boolean).join(' · ') || 'Toplantı'
+      return { key: 'm' + m.id, start: s, end: new Date(s.getTime() + (m.duration_min || 60) * 60000),
+        title: (m.time_flex ? '🌤 ' : '') + (anon ? '📍 ' + place : (m.leads?.business_name ?? 'Toplantı')),
+        sub: (anon ? (m.contact_name?.trim() || 'Yetkili adı yok') : [district, m.contact_name].filter(Boolean).join(' · ')) || undefined, tone: toneOf(m.created_by), faded: m.status !== 'planli', warn: m.status === 'planli' && !(m.contact_name ?? '').trim() && !m.contact_unknown, kind: 'meeting' as const, ref: m }
     }),
     ...events.map((e) => ({ key: 'e' + e.id, start: new Date(e.starts_at), end: new Date(e.ends_at), title: e.title || '(başlıksız)', sub: e.location ?? undefined, tone: toneOf(e.owner_id) + ' soft', kind: 'event' as const, ref: e })),
-  ], [meetings, events, people]) // eslint-disable-line react-hooks/exhaustive-deps
+  ], [meetings, events, people, anon]) // eslint-disable-line react-hooks/exhaustive-deps
   const byDay = useMemo(() => {
     const m = new Map<string, Item[]>()
     all.forEach((it) => { const k = d0(it.start).toDateString(); m.set(k, [...(m.get(k) ?? []), it]) })
@@ -314,6 +322,9 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
         <div className="seg cal-views">
           {VIEWS.map((x) => <button key={x.v} className={view === x.v ? 'on' : ''} onClick={() => setView(x.v)}>{x.l}</button>)}
         </div>
+        <span className="spacer" />
+        <button className={'btn cal-anon' + (anon ? ' on' : '')} onClick={() => setAnon(!anon)} aria-pressed={anon}
+          title="İşletme adlarını gizle, toplantı yerini ve yetkilinin adını göster">{anon ? '📍 Yer + kişi' : '🏢 İşletme adı'}</button>
         {view !== 'ay' && (
           <div className="cal-zoom">
             <button className="icon-btn" onClick={() => zoomTo(hp / 1.2)} aria-label="Küçült" title="Küçült (−)">−</button>
