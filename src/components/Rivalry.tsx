@@ -43,9 +43,11 @@ export default function Rivalry() {
   const [streaks0, setStreaks] = useState<Record<string, number>>({})
   // 🎭 Potansiyel modu: hedef hızındaki sahte aramalardan
   const { world } = useLarp()
-  const { people } = useSession()
+  const { me, people } = useSession()
+  const owners = new Set(people.filter((p) => p.role === 'owner').map((p) => p.id))
   const fake = world ? larpRivalry(world, people, DAILY_TARGET) : null
-  const rows: Row[] = fake ? fake.map((x) => x.row) : rows0
+  // Rekabet sadece kurucular arasında; arayıcı ekip üyesi kartı hiç görmez, kurucuların kartında da yer almaz.
+  const rows: Row[] = (fake ? fake.map((x) => x.row) : rows0).filter((r) => owners.size === 0 || owners.has(r.id))
   const streaks: Record<string, number> = fake ? Object.fromEntries(fake.map((x) => [x.row.id, x.streak])) : streaks0
   useEffect(() => {
     supabase.from('rivalry').select('*').then(async ({ data }) => {
@@ -55,7 +57,7 @@ export default function Rivalry() {
       setStreaks(Object.fromEntries(s))
     })
   }, [])
-  if (rows.length < 2) return null
+  if (me?.role !== 'owner' || rows.length < 2) return null
   const topCalls = Math.max(...rows.map((r) => r.week_calls))
   const topToday = Math.max(...rows.map((r) => r.today_calls))
   return (
