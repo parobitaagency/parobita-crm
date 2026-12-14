@@ -15,6 +15,7 @@ const VIEWS: { v: View; l: string }[] = [{ v: 'gun', l: 'Gün' }, { v: '3gun', l
 const NDAYS: Record<View, number> = { gun: 1, '3gun': 3, hafta: 7, ay: 7 }
 const BACK = 120, AHEAD = 365 // bugünden geriye/ileriye kaç gün çizilsin
 const GUT = 46, HEAD = 58
+const HP_MIN = 12, HP_MAX = 140 // saat yüksekliği sınırları (px)
 
 const d0 = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x }
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
@@ -213,7 +214,7 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
     const tm = (e: TouchEvent) => {
       if (!pinch || e.touches.length !== 2) return
       e.preventDefault()
-      live = Math.max(28, Math.min(140, pinch.hp * (dist(e) / pinch.d)))
+      live = Math.max(HP_MIN, Math.min(HP_MAX, pinch.hp * (dist(e) / pinch.d)))
       el.style.setProperty('--hp', live + 'px')
       el.scrollTop = ((pinch.top + pinch.mid) / pinch.hp) * live - pinch.mid
     }
@@ -221,12 +222,59 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
     const wh = (e: WheelEvent) => {
       if (!e.ctrlKey) return
       e.preventDefault()
-      live = Math.max(28, Math.min(140, live * (e.deltaY < 0 ? 1.06 : 0.94)))
+      live = Math.max(HP_MIN, Math.min(HP_MAX, live * (e.deltaY < 0 ? 1.06 : 0.94)))
       el.style.setProperty('--hp', live + 'px'); setHp(live); store.set('pb-cal-hp', String(Math.round(live)))
     }
     el.addEventListener('touchstart', ts, { passive: true }); el.addEventListener('touchmove', tm, { passive: false }); el.addEventListener('touchend', te); el.addEventListener('wheel', wh, { passive: false })
     return () => { el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('wheel', wh) }
   }, [view, hp])
+
+  // ---- Boyut: düğmeler, kaydırıcı, klavye (+ − 0) ve "Tüm hafta" ----
+  const zoomTo = useCallback((v: number, top?: number) => {
+    const el = sc.current; if (!el) return
+    const nv = Math.round(Math.max(HP_MIN, Math.min(HP_MAX, v)))
+    const vis = Math.max(1, el.clientHeight - HEAD)
+    const center = (el.scrollTop + vis / 2) / hp // ekranın ortasındaki saat yerinde kalsın
+    el.style.setProperty('--hp', nv + 'px')
+    setHp(nv); store.set('pb-cal-hp', String(nv))
+    requestAnimationFrame(() => { el.scrollTop = top !== undefined ? top * nv : Math.max(0, center * nv - vis / 2) })
+  }, [hp])
+  const fitPending = useRef(false)
+  const [fitTick, setFitTick] = useState(0)
+  const fitWeek = () => {
+    if (view !== 'hafta') { fitPending.current = true; setView('hafta'); return }
+    fitPending.current = true; setFitTick((x) => x + 1)
+  }
+  // Görünen haftanın bütün toplantı ve etkinliklerini dikeyde ekrana sığdır
+  useLayoutEffect(() => {
+    if (!fitPending.current || view !== 'hafta') return
+    fitPending.current = false
+    const el = sc.current; if (!el) return
+    const s0 = weekAligned(first)
+    let lo = 24, hi = 0
+    for (let i = s0; i < Math.min(days.length, s0 + 7); i++) {
+      for (const it of itemsOn(days[i])) {
+        lo = Math.min(lo, it.start.getHours() + it.start.getMinutes() / 60)
+        hi = Math.max(hi, sameDay(it.end, it.start) ? it.end.getHours() + it.end.getMinutes() / 60 : 24)
+      }
+    }
+    if (hi <= lo) { lo = 9; hi = 19 } // boş haftada mesai saatleri
+    lo = Math.max(0, Math.floor(lo - 0.5)); hi = Math.min(24, Math.ceil(hi + 0.25))
+    zoomTo((el.clientHeight - HEAD - 6) / (hi - lo), lo)
+  }, [view, fitTick, colW]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (view === 'ay') return
+    const kd = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomTo(hp * 1.2) }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomTo(hp / 1.2) }
+      else if (e.key === '0') { e.preventDefault(); fitWeek() }
+    }
+    window.addEventListener('keydown', kd)
+    return () => window.removeEventListener('keydown', kd)
+  }) // her çizimde güncel hp ve görünümle
 
   const step = useCallback((dir: number) => {
     if (view === 'ay') { setMonth((m) => new Date(m.getFullYear(), m.getMonth() + dir, 1)); return }
@@ -262,8 +310,18 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
         <span className="spacer" />
         <button className="btn primary" onClick={() => newAt(view === 'ay' ? month : days[first], Math.min(23, new Date().getHours() + 1))}>+ Yeni</button>
       </div>
-      <div className="seg cal-views">
-        {VIEWS.map((x) => <button key={x.v} className={view === x.v ? 'on' : ''} onClick={() => setView(x.v)}>{x.l}</button>)}
+      <div className="cal-bar">
+        <div className="seg cal-views">
+          {VIEWS.map((x) => <button key={x.v} className={view === x.v ? 'on' : ''} onClick={() => setView(x.v)}>{x.l}</button>)}
+        </div>
+        {view !== 'ay' && (
+          <div className="cal-zoom">
+            <button className="icon-btn" onClick={() => zoomTo(hp / 1.2)} aria-label="Küçült" title="Küçült (−)">−</button>
+            <input type="range" min={HP_MIN} max={HP_MAX} value={Math.round(hp)} onChange={(e) => zoomTo(Number(e.target.value))} aria-label="Saat yüksekliği" />
+            <button className="icon-btn" onClick={() => zoomTo(hp * 1.2)} aria-label="Büyüt" title="Büyüt (+)">+</button>
+            <button className="btn cal-fit" onClick={fitWeek} title="Haftanın bütün toplantılarını ekrana sığdır (0)">Tüm hafta</button>
+          </div>
+        )}
       </div>
 
       {view === 'ay' ? (
