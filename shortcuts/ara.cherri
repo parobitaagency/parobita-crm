@@ -179,10 +179,12 @@ if @wifiNow == "" {
 createFolder("Parobita")
 @syncFile = getFile("Parobita/sonuclar.txt", nil, false)
 @syncPending = "{@syncFile}"
-@syncTrim = trimWhitespace(@syncPending)
-if @syncTrim != "" {
-    const syncRes = jsonRequest("{base}/sc_sync", "POST", {"t": "{tok}", "results": "{@syncPending}"}, {"apikey": "{key}", "Content-Type": "application/json"})
-    @sd = getDictionary(syncRes)
+// İnternet varken her açılışta senkron: telefondaki çevrimdışı liste hep güncel kalır, redlenen lead listeden düşer
+const syncRes = jsonRequest("{base}/sc_sync", "POST", {"t": "{tok}", "results": "{@syncPending}"}, {"apikey": "{key}", "Content-Type": "application/json"})
+@sd = getDictionary(syncRes)
+@sAt = "{@sd['synced_at']}"
+// senkron başarısızsa liste ve bekleyen sonuçlar silinmesin
+if @sAt != "" {
     @sTxt = "{@sd['leads_txt']}"
     @sHdr = "{@sd['header']}"
     saveFile("Parobita/liste.txt", @sTxt, true)
@@ -430,6 +432,14 @@ repeat i for @limit {
 
     const saved = jsonRequest("{base}/sc_result", "POST", {"t": "{tok}", "lead": "{@leadId}", "outcome": "{@outcome}", "at_time": "{@when}", "contact": "{@contact}"}, {"apikey": "{key}", "Content-Type": "application/json"})
     @res = getDictionary(saved)
+    // kayıt sunucuya ulaşmadıysa sonucu kaybetme: telefona yaz, sonraki senkronda gider
+    @okTxt = "{@res['ok']}"
+    if @okTxt == "" {
+        @fNow = currentDate()
+        @fCalled = formatDate(@fNow, "Custom", "yyyy-MM-dd'T'HH:mm:ssZZZZZ")
+        @fLine = "{@leadId}¦{@outcome}¦{@when}¦{@contact}¦{@leadId}-{@fCalled}¦{@fCalled}"
+        appendToFile("Parobita/sonuclar.txt", @fLine)
+    }
     @done += 1
     if @endAfter == "1" {
         alert("Bu seansta {@done} arama yaptın.", "Seans bitti")

@@ -185,7 +185,7 @@ export default function Leads() {
     if (s === 'yeni') {
       await supabase.from('leads').update({ status: 'yeni', excluded_reason: null, excluded_at: null } as never).eq('id', l.id)
     } else {
-      await supabase.from('calls').insert({ lead_id: l.id, user_id: me!.id, outcome: s })
+      await supabase.from('calls').insert({ lead_id: l.id, user_id: me!.id, outcome: s, called_at: new Date().toISOString() })
     }
     onSaved({ ...l, status: s })
     refreshBadges()

@@ -44,7 +44,7 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
   const save = async () => {
     if (!outcome || !me) return
     setBusy(true); setErr('')
-    const { error } = await supabase.from('calls').insert({ lead_id: l.id, user_id: me.id, outcome, note: note || null })
+    const { error } = await supabase.from('calls').insert({ lead_id: l.id, user_id: me.id, outcome, note: note || null, called_at: new Date().toISOString() })
     if (error) { setErr(error.message); setBusy(false); return }
     if (outcome === 'toplanti') {
       if (!when.iso) { setErr('Toplantı gününü seç.'); setBusy(false); return }
