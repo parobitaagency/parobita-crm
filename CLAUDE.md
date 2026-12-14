@@ -142,7 +142,7 @@ Son güncelleme: 4 Aralık 2026, 18:05 (Europe/Istanbul)
 
 ### Yarım kalanlar ve sıradaki adımlar
 - **(15 Ara) Ekibin ilk arayıcısı: Cem — KOD YAYINDA, SQL UYGULANMADI** (SB_PAT o oturumda yoktu): `supabase/055_ekip_cem.sql`.
-  - Kurulum: Cem'in hesabı Supabase > Authentication > Add user ile açılır, sonra `python3 scripts/sql.py --q "select setup_caller('<cem e-posta>', 'Cem')"` → profil `caller` olur, Burak'ın ve Korhan'ın hiç aranmamış (`yeni`, araması/toplantısı yok) lead'lerinden 25'er tanesi Cem'e atanır (notuna "Başlangıç listesi: Burak'dan/Korhan'dan"). Tekrar çağrılırsa yeni atama yapmaz.
+  - Kurulum: Cem'in hesabı Supabase > Authentication > Add user ile açılır, sonra `python3 scripts/sql.py --q "select setup_caller('<cem e-posta>', 'Dikran Cem Çoban')"` → profil `caller` olur, Burak'ın ve Korhan'ın hiç aranmamış (`yeni`, araması/toplantısı yok) lead'lerinden 25'er tanesi Cem'e atanır (notuna "Başlangıç listesi: Burak'dan/Korhan'dan"). Tekrar çağrılırsa yeni atama yapmaz.
   - Toplantı saati: `busy_slots(d1,d2,skip)` RPC'si (işletme adı vermez). `src/lib/busy.ts` + WhenPicker `busy` prop'u: planlı toplantıyla arasında 30 dk yol payı olmayan saatler tekerlekte soluk/üstü çizili, seçilirse en erken boş saate kayar ve uyarı çıkar (LeadPanel toplantı, MeetingPanel saat değiştir / ikinci görüşme). RPC yoksa görebildiği toplantılardan hesaplar.
   - Çakışma bildirimi: `t_meetings_conflict` → kind `cakisma`, iki toplantının kurucusu + katılımcılar + bütün owner'lar.
   - Arayıcının toplantısına katılımcı olarak owner'lar yazılır; `sonuc`/`takip` bildirimleri arayıcı yerine owner'lara gider; `rakip/aylak/gunsonu/kacis/ekip` arayıcıya hiç gitmez, owner'lara da arayıcının adı geçiyorsa gitmez (`t_notifications_filter`). Arayıcının anlaşması satışa dönünce ona `satis` bildirimi.
@@ -204,7 +204,7 @@ Son güncelleme: 4 Aralık 2026, 18:05 (Europe/Istanbul)
 - **Korhan Yetimoğlu:** Ortak (50/50). Hem arıyor hem toplantıya gidiyor. Satıştan sonra ürünleri o yüklüyor, siteyi Burak yapıyor. Arayıcı ekibi kurma fikri ve sorumluluğu onda. CRM hesabı korhanyetimoglu68@gmail.com, rolü owner. Kendi kısayol tokenı var.
 - **Burak** CRM'de burak@parobita.com, rolü owner.
 - İkisi de `owner`.
-- **Cem:** Ekibin ilk arayıcısı (Ara 2026), rolü `caller`, komisyonla çalışır; sadece arama yapar, toplantıya ve takibe kurucular gider. Hesabı henüz açılmadı (bkz. 055).
+- **Cem (tam adı Dikran Cem Çoban):** Ekibin ilk arayıcısı (Ara 2026), rolü `caller`, komisyonla çalışır; sadece arama yapar, toplantıya ve takibe kurucular gider. Hesabı henüz açılmadı (bkz. 055).
 
 ---
 

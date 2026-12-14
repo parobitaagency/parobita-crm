@@ -7,17 +7,17 @@
 --    "nasıl geçti?" ve takip bildirimleri arayıcı yerine kuruculara gider; arayıcının toplantısına kurucular katılır.
 -- 5) Arayıcının getirdiği anlaşma satışa dönünce ona bildirim gider.
 -- Uygula: python3 scripts/sql.py supabase/055_ekip_cem.sql
--- Cem'in hesabı açılınca: python3 scripts/sql.py --q "select setup_caller('<cem e-posta>', 'Cem')"
+-- Cem'in hesabı açılınca: python3 scripts/sql.py --q "select setup_caller('<cem e-posta>', 'Dikran Cem Çoban')"
 
 -- ---------- 1) Arayıcı kurulumu ----------
-create or replace function public.setup_caller(mail text, ad text default 'Cem', per_owner int default 25)
+create or replace function public.setup_caller(mail text, ad text default 'Dikran Cem Çoban', per_owner int default 25)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare uid uuid; o record; n int; total int := 0; had int;
 begin
   select id into uid from auth.users where lower(email) = lower(mail);
   if uid is null then return jsonb_build_object('ok', false, 'error', 'Bu e-postayla hesap yok. Önce Supabase > Authentication > Add user ile hesabı aç.'); end if;
   insert into profiles(id, full_name, role) values (uid, ad, 'caller')
-    on conflict (id) do update set role = 'caller';
+    on conflict (id) do update set role = 'caller', full_name = excluded.full_name;
   select count(*) into had from leads where assigned_to = uid;
   if had > 0 then return jsonb_build_object('ok', true, 'uid', uid, 'note', 'Zaten ' || had || ' lead atanmış, yeni atama yapılmadı.'); end if;
   for o in select id, full_name from profiles where role = 'owner' order by full_name loop
@@ -103,7 +103,9 @@ begin
   select role into r from profiles where id = new.user_id;
   if new.kind in ('rakip', 'aylak', 'gunsonu', 'kacis', 'ekip') then
     if r is distinct from 'owner' then return null; end if;
-    select string_agg(split_part(full_name, ' ', 1), '|') into callers from profiles where role = 'caller';
+    -- Arayıcının bütün ad parçaları (ör. "Dikran Cem Çoban" → Dikran|Cem|Çoban)
+    select string_agg(w, '|') into callers from profiles p, regexp_split_to_table(p.full_name, '\s+') w
+      where p.role = 'caller' and length(w) >= 3;
     if callers is not null and (coalesce(new.title, '') || ' ' || coalesce(new.body, '')) ~* ('\m(' || callers || ')\M') then return null; end if;
     return new;
   end if;
