@@ -56,7 +56,7 @@ export const KILAVUZ = `
 
 ## Analiz
 - Dönem ve kişi seçilir; ciro, satış, tahsilat, arama, toplantı, huni, niş/semt kırılımı, arama saati ısı haritası, içgörüler.
-- 🎭 Potansiyel: aylık hedef seçilince sayfa o hızda olsaydı nasıl görüneceğini ve "bu raddeye gelmek için" planı gösterir (veritabanına yazmaz).
+- 🎭 Potansiyel: artık bütün CRM'de. Her ekranın sağ üstündeki 🎭 düğmesiyle açılır, üstte mor "Potansiyel modu" şeridi çıkar, şeride dokununca aylık hedef seçilir. Açıkken Bugün (sayılar, toplantılar, tekrar aranacaklar, WhatsApp), rakip kartları, seviye kartı ve Hedefler, Toplantılar ve takvim, Satışlar, lead durumları ve Analiz o hızda olsaydı nasıl görüneceğiyle dolar. Lead'ler gerçek, aramalar, toplantılar ve satışlar sahte. Mod açıkken hiçbir şey kaydedilmez (değişiklik yapılırsa uyarı çıkar). Bildirimler, "şu an arıyor", Asistan ve kişisel takvim etkinlikleri gerçek kalır. Analiz'deki "bu raddeye gelmek için" planı yerinde.
 
 ## Bugün sayfası
 - Arama seansı başlat, rakip kartı, istatistikler, bildirim aç/kapat, 📲 WhatsApp bekleyenler (Gönder → hazır mesajla WhatsApp açılır), bugün tekrar aranacaklar.

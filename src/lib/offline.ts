@@ -26,11 +26,32 @@ let realFetch: typeof fetch = (...a) => fetch(...a)
 let tokenGetter: () => Promise<string | null> = async () => null
 export function configureOffline(getToken: () => Promise<string | null>) { tokenGetter = getToken }
 
+// 🎭 Potansiyel modu açıkken veritabanına hiçbir şey yazılmaz. Sadece okuma RPC'leri, sıralama tercihi
+// (profiles.call_prefs) ve lead konum bulma (lat/lng) geçer; gerisi durdurulur ve ekranda uyarı çıkar.
+let larpBlock = (() => { try { return localStorage.getItem('pb-larp') === '1' } catch { return false } })()
+export const setLarpBlock = (b: boolean) => { larpBlock = b }
+export const larpBlocking = () => larpBlock
+const READ_RPC = ['now_calling', 'my_contacts', 'my_call_queue']
+function larpAllowed(url: string, method: string, body: string | null) {
+  if (method === 'GET' || method === 'HEAD') return true
+  const path = url.split('/rest/v1/')[1]?.split('?')[0] ?? ''
+  if (path.startsWith('rpc/')) return READ_RPC.includes(path.slice(4))
+  if (method === 'PATCH' && path === 'profiles') return true
+  if (method === 'PATCH' && path === 'leads' && body) {
+    try { return Object.keys(JSON.parse(body)).every((k) => ['lat', 'lng', 'geo_level'].includes(k)) } catch { return false }
+  }
+  return false
+}
+
 export const offlineFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
   const headers = hdrs(init?.headers ?? (input instanceof Request ? input.headers : undefined))
   if (!isData(url)) return realFetch(input, init)
+  if (larpBlock && !larpAllowed(url, method, typeof init?.body === 'string' ? init.body : null)) {
+    window.dispatchEvent(new Event('pb-larp-blocked'))
+    return new Response(null, { status: 201, statusText: 'Larp' })
+  }
 
   const isRead = method === 'GET' || method === 'HEAD' || (method === 'POST' && url.includes('/rest/v1/rpc/') && !url.includes('send_test'))
 

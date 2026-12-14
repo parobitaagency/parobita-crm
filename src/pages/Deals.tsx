@@ -5,6 +5,7 @@ import Panel, { Prop } from '../components/Panel'
 import { WhenField } from '../components/WhenPicker'
 import { useSession } from '../lib/session'
 import { Link } from 'react-router-dom'
+import { isFake, larpDeals, useLarp } from '../lib/larp'
 
 const TARGET = 1_000_000
 
@@ -28,6 +29,7 @@ function DealPanel({ deal, onClose, onSaved }: { deal: Deal; onClose: () => void
 
   return (
     <Panel onClose={onClose}>
+      {isFake(d.id) && <div className="larp-sample">🎭 Potansiyel modunda üretilmiş örnek anlaşma. Bu işletmeyle gerçekte görüşülmedi; değişiklikler kaydedilmez.</div>}
       <h1>{d.leads?.business_name}</h1>
       <div className="props">
         <Prop k="Aşama">
@@ -80,7 +82,10 @@ function DealPanel({ deal, onClose, onSaved }: { deal: Deal; onClose: () => void
 }
 
 export default function Deals() {
-  const [deals, setDeals] = useState<Deal[]>([])
+  const [realDeals, setDeals] = useState<Deal[]>([])
+  // 🎭 Potansiyel modu: sahte dünyadaki anlaşmalar + ondan önce kapanmış gerçek olanlar
+  const { world } = useLarp()
+  const deals = world ? larpDeals(world) : realDeals
   const [open, setOpen] = useState<Deal | null>(null)
 
   const load = useCallback(async () => {

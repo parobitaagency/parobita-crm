@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { fmtTime, supabase, type CalEvent, type Meeting } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import EventPanel from './EventPanel'
+import { larpCalendar, useLarp } from '../lib/larp'
 
 // Google Takvim gibi: tek bir kaydırılabilir ızgara (yatay + dikey, alttaki kaydırma çubuğuyla da gezilir).
 // Telefonda gün sınırlarına yumuşak "proximity" snap; masaüstünde serbest kaydırma.
@@ -49,7 +50,10 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
   const isPhone = typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches
   const [view, setViewS] = useState<View>(() => (store.get('pb-cal-view') as View) || (isPhone ? '3gun' : 'hafta'))
   const [hp, setHp] = useState(() => Number(store.get('pb-cal-hp')) || 48)
-  const [meetings, setMeetings] = useState<Meeting[]>([])
+  const [realMeetings, setMeetings] = useState<Meeting[]>([])
+  // 🎭 Potansiyel modu: toplantılar hedef hızındaki sahte takvimden, özel etkinlikler gerçek
+  const larp = useLarp()
+  const meetings = larp.world ? larpCalendar(larp.world) : realMeetings
   const [events, setEvents] = useState<CalEvent[]>([])
   const [edit, setEdit] = useState<CalEvent | null>(null)
   const [now, setNow] = useState(new Date())
@@ -137,6 +141,7 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
   }
   const beginPress = (it: Item, e: React.PointerEvent) => {
     if (e.button && e.button !== 0) return
+    if (larp.on) return // Potansiyel modunda taşıma yok (kaydedilmezdi)
     const el = sc.current!, r = el.getBoundingClientRect()
     const grabMin = ((e.clientY - r.top - HEAD + el.scrollTop) / hp) * 60 - (it.start.getHours() * 60 + it.start.getMinutes())
     const dur = Math.round((it.end.getTime() - it.start.getTime()) / 60000)
