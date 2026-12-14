@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useSession } from '../lib/session'
+import { larpRivalry, useLarp } from '../lib/larp'
 
 interface Row { id: string; full_name: string; week_calls: number; week_meetings: number; today_calls: number; escapes: number; finished: number; ezik: number; slacks?: number }
 
@@ -37,8 +39,14 @@ async function streakOf(uid: string, todayCalls: number) {
 }
 
 export default function Rivalry() {
-  const [rows, setRows] = useState<Row[]>([])
-  const [streaks, setStreaks] = useState<Record<string, number>>({})
+  const [rows0, setRows] = useState<Row[]>([])
+  const [streaks0, setStreaks] = useState<Record<string, number>>({})
+  // 🎭 Potansiyel modu: hedef hızındaki sahte aramalardan
+  const { world } = useLarp()
+  const { people } = useSession()
+  const fake = world ? larpRivalry(world, people, DAILY_TARGET) : null
+  const rows: Row[] = fake ? fake.map((x) => x.row) : rows0
+  const streaks: Record<string, number> = fake ? Object.fromEntries(fake.map((x) => [x.row.id, x.streak])) : streaks0
   useEffect(() => {
     supabase.from('rivalry').select('*').then(async ({ data }) => {
       const r = (data ?? []) as Row[]

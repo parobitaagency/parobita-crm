@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from './lib/session'
 import NowCalling from './components/NowCalling'
+import LarpBar from './components/LarpBar'
 import { supabase } from './lib/supabase'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { hardReload } from './components/ErrorBoundary'
@@ -156,6 +157,7 @@ function Shell({ warn, name, marathon }: { warn: number; name: string; marathon:
       <div className="topbar" aria-hidden={!scrolled}><span>{NAV[idx]?.label}</span></div>
       <main className="main" ref={mainRef}>
         <div className="now-wrap">
+          <LarpBar />
           {marathon && <a className="marathon-bar" href="shortcuts://run-shortcut?name=Parobita%20Ara">🏃 Maraton {marathon.done}/{marathon.target}<span><i style={{ width: `${(marathon.done / marathon.target) * 100}%` }} /></span>▶ Devam</a>}
           <NowCalling compact />
         </div>

@@ -10,15 +10,21 @@ import MeetingPanel from '../components/MeetingPanel'
 import LeadPanel from '../components/LeadPanel'
 import Rivalry from '../components/Rivalry'
 import PushToggle from '../components/PushToggle'
+import { larpToday, useLarp } from '../lib/larp'
 
 const SEL = '*, leads(business_name, phone, address, district, maps_url, lat, lng)'
 
 export default function Today() {
-  const { me, badges } = useSession()
-  const [stats, setStats] = useState({ calls: 0, meetingsBooked: 0, left: 0 })
-  const [today, setToday] = useState<Meeting[]>([])
-  const [callbacks, setCallbacks] = useState<Lead[]>([])
-  const [wa, setWa] = useState<Lead[]>([])
+  const { me, badges: realBadges } = useSession()
+  const larp = useLarp()
+  const [stats0, setStats] = useState({ calls: 0, meetingsBooked: 0, left: 0 })
+  const [today0, setToday] = useState<Meeting[]>([])
+  const [callbacks0, setCallbacks] = useState<Lead[]>([])
+  const [wa0, setWa] = useState<Lead[]>([])
+  // 🎭 Potansiyel modu: aynı ekran, hedef hızındaki sahte günle
+  const fake = larp.world && me ? larpToday(larp.world, me.id) : null
+  const stats = fake?.stats ?? stats0, today = fake?.today ?? today0, callbacks = fake?.callbacks ?? callbacks0, wa = fake?.wa ?? wa0
+  const badges = fake ? { missing: 0, awaiting: 0 } : realBadges
   const [openM, setOpenM] = useState<Meeting | null>(null)
   const [openL, setOpenL] = useState<Lead | null>(null)
 
@@ -84,7 +90,10 @@ export default function Today() {
             <div key={l.id} className="item">
               <div className="grow" onClick={() => setOpenL(l)}><div className="t">{l.business_name}</div><div className="s">{[l.district, l.phone].filter(Boolean).join(' · ')}</div></div>
               <a className="btn primary" href={waLink(l.phone, me?.full_name.split(' ')[0] ?? '')} target="_blank" rel="noreferrer"
-                onClick={() => { supabase.from('leads').update({ wa_sent_at: new Date().toISOString() }).eq('id', l.id).then(() => setWa((x) => x.filter((y) => y.id !== l.id))) }}>💬 Gönder</a>
+                onClick={(e) => {
+                  // Potansiyel modunda bu işletmeyle gerçekte konuşulmadı: WhatsApp açılmasın
+                  if (larp.on) { e.preventDefault(); window.dispatchEvent(new Event('pb-larp-blocked')); return }
+                  supabase.from('leads').update({ wa_sent_at: new Date().toISOString() }).eq('id', l.id).then(() => setWa((x) => x.filter((y) => y.id !== l.id))) }}>💬 Gönder</a>
             </div>
           ))}</div>
         </>

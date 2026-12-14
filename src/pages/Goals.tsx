@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase, tl } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { ERA, MILESTONES } from '../lib/milestones'
+import { larpGoals, useLarp } from '../lib/larp'
 
 // Hedefler: 1M yolu oyun seviyeleri gibi. Her seviye bir ara hedef; seviyeyi geçmek için gereken
 // satış → toplantı → arama sayısı kendi gerçek oranlarımızdan hesaplanır. Günlük/haftalık görevler buradan çıkar.
@@ -15,9 +16,13 @@ const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d 
 const weekStart = () => { const d = dayStart(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d }
 
 export function useGoals() {
-  const [deals, setDeals] = useState<Deal[] | null>(null)
-  const [calls, setCalls] = useState<Call[]>([])
-  const [meetCount, setMeetCount] = useState(0)
+  const [deals0, setDeals] = useState<Deal[] | null>(null)
+  const [calls0, setCalls] = useState<Call[]>([])
+  const [meetCount0, setMeetCount] = useState(0)
+  // 🎭 Potansiyel modu: dünyadan önceki gerçek satışlar + hedef hızındaki sahte aylar
+  const { world } = useLarp()
+  const fake = useMemo(() => (world ? larpGoals(world) : null), [world])
+  const deals = fake?.deals ?? deals0, calls = fake?.calls ?? calls0, meetCount = fake?.meetCount ?? meetCount0
   useEffect(() => {
     supabase.from('deals').select('amount,closed_at').eq('stage', 'satis').then(({ data }) => setDeals((data ?? []) as Deal[]))
     supabase.from('calls').select('user_id,outcome,called_at').order('called_at').limit(10000).then(({ data }) => setCalls((data ?? []) as Call[]))

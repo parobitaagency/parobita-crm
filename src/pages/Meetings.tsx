@@ -4,6 +4,7 @@ import { dayName, fmtClock } from '../lib/when'
 import MeetingPanel from '../components/MeetingPanel'
 import CalendarView from '../components/CalendarView'
 import { fmtKm, fmtMin, km, shortDistrict, useBase } from '../lib/geo'
+import { useLarp } from '../lib/larp'
 
 const SEL = '*, leads(business_name, phone, address, district, maps_url, lat, lng)'
 
@@ -35,9 +36,14 @@ export function MeetingRow({ m, onClick, showDay }: { m: Meeting; onClick: () =>
 }
 
 export default function Meetings() {
-  const [missing, setMissing] = useState<Meeting[]>([])
-  const [awaiting, setAwaiting] = useState<Meeting[]>([])
-  const [upcoming, setUpcoming] = useState<Meeting[]>([])
+  const [missing0, setMissing] = useState<Meeting[]>([])
+  const [awaiting0, setAwaiting] = useState<Meeting[]>([])
+  const [upcoming0, setUpcoming] = useState<Meeting[]>([])
+  // 🎭 Potansiyel modu: planlı sahte toplantılar (eksik bilgi ve sonucu girilmemiş yok)
+  const { world } = useLarp()
+  const start0 = new Date(); start0.setHours(0, 0, 0, 0)
+  const upcoming = world ? world.meetings.filter((m) => m.status === 'planli' && new Date(m.scheduled_at!) >= start0).sort((a, b) => a.scheduled_at!.localeCompare(b.scheduled_at!)) : upcoming0
+  const missing = world ? [] : missing0, awaiting = world ? [] : awaiting0
   const [open, setOpen] = useState<Meeting | null>(null)
   const [tab, setTab] = useState<'liste' | 'takvim'>(() => (localStorage.getItem('pb-meet-tab') as 'liste' | 'takvim') ?? 'liste')
   const pick = (t: 'liste' | 'takvim') => { setTab(t); try { localStorage.setItem('pb-meet-tab', t) } catch { /* */ } }

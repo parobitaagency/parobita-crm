@@ -5,6 +5,7 @@ import WhenPicker, { WhenField, type When } from './WhenPicker'
 import { meetingEnd } from '../lib/when'
 import { LOST_REASONS, PACKAGES, STAGES, supabase, telHref, type Deal, type Meeting, type Stage } from '../lib/supabase'
 import { useSession } from '../lib/session'
+import { isFake } from '../lib/larp'
 
 type Result = 'satis' | 'domain' | 'teklif' | 'dusunuyor' | 'danisacak' | 'wp' | 'tekrar' | 'uzun_vade' | 'gelmedi' | 'kayip'
 const RESULTS: [Result, string, string][] = [
@@ -102,6 +103,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
 
   return (
     <Panel onClose={onClose}>
+      {isFake(m.id) && <div className="larp-sample">🎭 Potansiyel modunda üretilmiş örnek toplantı. Bu işletmeyle gerçekte toplantı yok, aramayın; değişiklikler kaydedilmez.</div>}
       <h1>{biz?.business_name ?? 'Toplantı'}</h1>
       {missing && m.status === 'planli' && (
         <div className="callout"><span className="ic">⚠️</span>
@@ -124,7 +126,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
           </div>
         </Prop>
         <Prop k="Katılan">{people.filter((p) => m.attendees?.includes(p.id)).map((p) => p.full_name).join(', ') || '—'}</Prop>
-        <Prop k="Telefon">{biz?.phone ? <a href={telHref(biz.phone)}>{biz.phone}</a> : '—'}</Prop>
+        <Prop k="Telefon">{biz?.phone ? (isFake(m.id) ? <span className="faint">{biz.phone}</span> : <a href={telHref(biz.phone)}>{biz.phone}</a>) : '—'}</Prop>
         <Prop k="Adres"><span className="muted">{[biz?.district, biz?.address].filter(Boolean).join(' · ') || '—'}</span></Prop>
         <Prop k="Mesafe">{(() => { const d = km(base, biz); return d == null ? <span className="muted">—</span> : <span>{fmtKm(d)} <span className="muted">· arabayla {fmtMin(d)} (ofisten)</span></span> })()}</Prop>
         <Prop k="Demo site">{demo?.status === 'hazir' && (demo.slug || demo.preview_url)

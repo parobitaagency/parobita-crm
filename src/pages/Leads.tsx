@@ -4,6 +4,7 @@ import { STATUS, supabase, telHref, type Lead, type LeadStatus } from '../lib/su
 import { useSession } from '../lib/session'
 import LeadPanel, { type Outcome } from '../components/LeadPanel'
 import { dirUrl, fmtKm, geocodeMissing, km, useBase, type Pt } from '../lib/geo'
+import { useLarp } from '../lib/larp'
 
 type View = 'sira' | 'aranacak' | 'tekrar' | 'toplanti' | 'tumu' | 'ayiklanan'
 const VIEWS: { k: View; l: string }[] = [
@@ -26,6 +27,8 @@ const shortDate = (iso: string | null) =>
 
 export default function Leads() {
   const { me, people, refreshBadges } = useSession()
+  // 🎭 Potansiyel modu: lead'ler gerçek, durumları hedef hızındaki sahte aramalara göre; filtre ve sıralama telefonda yapılır
+  const { world } = useLarp()
   const [view, setView] = useState<View>('sira')
   const [who, setWho] = useState<string>(me?.id ?? 'all')
   const [niche, setNiche] = useState('')
@@ -112,6 +115,11 @@ export default function Leads() {
 
   // Durum çiplerindeki sayılar
   useEffect(() => {
+    if (world) {
+      const xs = world.leads.filter((l) => (who === 'all' || l.assigned_to === who) && (!niche || l.niche === niche) && (!district || (l.district ?? '').toLocaleLowerCase('tr').includes(district.toLocaleLowerCase('tr'))))
+      setCounts(Object.fromEntries(CHIPS.map((st) => [st, xs.filter((l) => l.status === st).length])))
+      return
+    }
     let alive = true
     Promise.all(CHIPS.map(async (st) => {
       let qq = supabase.from('leads').select('id', { count: 'exact', head: true }).eq('status', st)
@@ -122,9 +130,37 @@ export default function Leads() {
       return [st, count ?? 0] as const
     })).then((xs) => alive && setCounts(Object.fromEntries(xs)))
     return () => { alive = false }
-  }, [who, niche, district, rows])
+  }, [who, niche, district, rows, world])
 
   const load = useCallback(async () => {
+    if (world && view !== 'ayiklanan') {
+      const lc = (x: string | null | undefined) => (x ?? '').toLocaleLowerCase('tr')
+      let list = world.leads as Lead[]
+      if (view === 'sira' && me) list = list.filter((l) => l.assigned_to === me.id)
+      else if (who !== 'all') list = list.filter((l) => l.assigned_to === who)
+      const want: LeadStatus[] | null = statuses.length ? statuses : view === 'aranacak' || view === 'sira' ? ['yeni', 'acmadi'] : view === 'tekrar' ? ['sonra_ara', 'wp', 'uzun_vade'] : view === 'toplanti' ? ['toplanti', 'musteri'] : null
+      if (want) list = list.filter((l) => want.includes(l.status))
+      if (niche) list = list.filter((l) => l.niche === niche)
+      if (district) list = list.filter((l) => lc(l.district).includes(lc(district)))
+      if (dateF) {
+        const d = new Date(); d.setHours(0, 0, 0, 0)
+        if (dateF === 'hafta') d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+        if (dateF === 'ay') d.setDate(1)
+        list = list.filter((l) => l.list_date && new Date(l.list_date) >= d)
+      }
+      const s = lc(q.trim())
+      if (s) list = list.filter((l) => [l.business_name, l.phone, l.district, l.address].some((x) => lc(x).includes(s)))
+      const by = <T,>(f: (l: Lead) => T, desc = false) => (a: Lead, b: Lead) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1) }
+      if ((sort === 'yakin' || sort === 'konum') && origin) list = [...list].sort((a, b) => (km(origin, a) ?? 1e9) - (km(origin, b) ?? 1e9))
+      else if (sort === 'puan') list = [...list].sort(by((l) => l.rating ?? -1, true))
+      else if (sort === 'yorum') list = [...list].sort(by((l) => l.review_count ?? -1, true))
+      else if (sort === 'isim') list = [...list].sort((a, b) => a.business_name.localeCompare(b.business_name, 'tr'))
+      else if (!statuses.length && (view === 'aranacak' || view === 'sira')) list = [...list].sort((a, b) => b.status.localeCompare(a.status) || (a.list_date ?? '').localeCompare(b.list_date ?? '') || (a.sort_order ?? 0) - (b.sort_order ?? 0))
+      else if (!statuses.length && view === 'tekrar') list = [...list].sort((a, b) => (a.call_back_at ?? '').localeCompare(b.call_back_at ?? ''))
+      else list = [...list].sort(by((l) => l.updated_at, true))
+      setTotal(list.length); setRows(list.slice(0, limit))
+      return
+    }
     if (view === 'sira' && me && !q.trim()) {
       const { data } = await supabase.rpc('my_call_queue', { prefs: buildPrefs(), lim: limit })
       const list = (data ?? []) as Lead[]
@@ -172,7 +208,7 @@ export default function Leads() {
     setRows(list)
     geocodeMissing(list as never, (id, p) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r))))
     setTotal(count ?? 0)
-  }, [who, view, niche, q, limit, statuses, district, dateF, sort, origin?.lat, origin?.lng, me, buildPrefs])
+  }, [who, view, niche, q, limit, statuses, district, dateF, sort, origin?.lat, origin?.lng, me, buildPrefs, world])
 
   useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t) }, [load, q])
   useEffect(() => setLimit(PAGE), [who, view, niche, q, statuses, district, dateF, sort])

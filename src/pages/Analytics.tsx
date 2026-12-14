@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LOST_REASONS, PACKAGES, STAGES, supabase, tl } from '../lib/supabase'
 import { useSession } from '../lib/session'
+import { GOALS, rng, useLarp, worldMonth } from '../lib/larp'
 
 const TARGET = 1_000_000
 const DAY = 86400000
@@ -139,9 +140,6 @@ function Kpi({ k, v, prev, fmt, hint, vs = 'önceki döneme göre' }: { k: strin
 
 /* ---------- Larp (potansiyel) modu ---------- */
 
-// Tohumlu rastgele: aynı hedef ve dönemde ekran her açılışta aynı görünsün
-function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
-const GOALS = [100_000, 200_000, 300_000, 500_000]
 type PoolLead = { business_name: string; niche: string | null; district: string | null }
 
 // Hedefe ulaşmak için plan: kapasite varsayımları + gerçek oranlar
@@ -241,17 +239,10 @@ export default function Analytics() {
   const [who, setWho] = useState<string>('')
   const [dim, setDim] = useState<'nis' | 'semt' | 'paket' | 'kisi'>('nis')
   const [heatM, setHeatM] = useState<'ans' | 'meet' | 'calls'>('ans')
-  const [larp, setLarp] = useState(() => localStorage.getItem('pb-larp') === '1')
-  const [goal, setGoal] = useState(() => Number(localStorage.getItem('pb-larp-goal')) || 200_000)
-  const [pool, setPool] = useState<PoolLead[]>([])
-  // Gerçek gibi: potansiyel açıkken açıklama, plan ve "gerçeğe göre" ibareleri gizlenir; ekran normal Analiz gibi görünür
-  const [real, setReal] = useState(() => localStorage.getItem('pb-larp-real') === '1')
-  useEffect(() => { localStorage.setItem('pb-larp', larp ? '1' : '0'); localStorage.setItem('pb-larp-goal', String(goal)); localStorage.setItem('pb-larp-real', real ? '1' : '0') }, [larp, goal, real])
-  useEffect(() => {
-    if (!larp || pool.length) return
-    supabase.from('leads').select('business_name, niche, district').in('status', ['yeni', 'acmadi', 'sonra_ara', 'uzun_vade']).neq('source', 'test').limit(500)
-      .then(({ data }) => setPool((data ?? []) as PoolLead[]))
-  }, [larp]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 🎭 Potansiyel modu artık bütün CRM'de ortak (sağ üstteki düğme); burada aynı sahte dünya kullanılır
+  const L = useLarp()
+  const larp = L.on, goal = L.goal, real = L.real, setGoal = L.setGoal, setReal = L.setReal, setLarp = L.setOn
+  const pool = useMemo(() => (L.world?.leads ?? []).slice(0, 500) as PoolLead[], [L.world])
 
   useEffect(() => { localStorage.setItem('pb-an-period', period) }, [period])
   useEffect(() => {
@@ -314,6 +305,16 @@ export default function Analytics() {
   // Hedefe göre tahmini dönem: aramalar, toplantılar, satışlar gerçek oranlarla geriye doğru hesaplanıyor
   const fake = useMemo(() => {
     if (!larp) return null
+    // Bu ay / geçen ay: takvim, Bugün ve Satışlar'la aynı sahte ay
+    const wm = L.world && (period === 'bu_ay' || period === 'gecen_ay') ? worldMonth(L.world, r[0], who) : null
+    if (wm && wm.won.length) {
+      const won = wm.won as ADeal[]
+      const rev = won.reduce((s, d) => s + Number(d.amount), 0)
+      const paid = won.flatMap((d) => d.payments).reduce((s, p) => s + Number(p.amount), 0)
+      const nAns = wm.calls.filter((c) => c.outcome !== 'acmadi' && c.outcome !== 'gecersiz').length
+      const nMeet = wm.calls.filter((c) => c.outcome === 'toplanti').length
+      return { won, lost: [] as ADeal[], rev, paid, calls: wm.calls as ACall[], ans: nAns, meet: nMeet, avg: rev / won.length, perDay: wm.perDay, nDays: wm.nDays, nUsers: wm.nUsers }
+    }
     const rand = rng(goal + r[0].getTime() / DAY + (who ? who.length * 7 : 0))
     const months = Math.max(0.25, (r[1].getTime() - r[0].getTime()) / (30.44 * DAY))
     const target = goal * months
@@ -352,7 +353,7 @@ export default function Analytics() {
     const paid = won.flatMap((d) => d.payments).reduce((s, p) => s + p.amount, 0)
     const perDay = Math.ceil(nCalls / days.length / users.length)
     return { won, lost: [] as ADeal[], rev, paid, calls: callsF, ans: nAns, meet: nMeet, avg: rev / won.length, perDay, nDays: days.length, nUsers: users.length }
-  }, [larp, goal, rates, pool, period, who, people]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [larp, goal, rates, pool, period, who, people, L.world]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cur = fake ?? m.cur
   const stealth = !!fake && real
