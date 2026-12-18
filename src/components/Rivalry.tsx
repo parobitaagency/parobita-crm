@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { larpRivalry, useLarp } from '../lib/larp'
+import { pauseEnd, pauseOn } from '../lib/pause'
 
 interface Row { id: string; full_name: string; week_calls: number; week_meetings: number; today_calls: number; escapes: number; finished: number; ezik: number; slacks?: number }
 
@@ -26,13 +27,13 @@ async function callsOn(uid: string, offset: number) {
   return count ?? 0
 }
 
-/** Hedefin tutturulduğu ardışık gün sayısı. Bugün henüz tutmadıysa seri dünden sayılır; pazar seriyi bozmaz. */
+/** Hedefin tutturulduğu ardışık gün sayısı. Bugün henüz tutmadıysa seri dünden sayılır; pazar ve mola günleri seriyi bozmaz. */
 async function streakOf(uid: string, todayCalls: number) {
   let n = todayCalls >= DAILY_TARGET ? 1 : 0
   for (let i = 1; i <= 60; i++) {
     const c = await callsOn(uid, i)
     if (c >= DAILY_TARGET) { n++; continue }
-    if (dayStart(i).getDay() === 0) continue
+    if (dayStart(i).getDay() === 0 || pauseOn(dayStart(i))) continue
     break
   }
   return n
@@ -59,11 +60,12 @@ export default function Rivalry() {
   }, [])
   if (me?.role !== 'owner' || rows.length < 2) return null
   const topCalls = Math.max(...rows.map((r) => r.week_calls))
+  const pause = world ? null : pauseOn()
   const topToday = Math.max(...rows.map((r) => r.today_calls))
   return (
     <>
-      <h2 className="section">Bugünkü hedef: {DAILY_TARGET} arama</h2>
-      <div className="rivals">
+      <h2 className="section">{pause ? `Arama molası · ${pauseEnd(pause)} sonuna kadar hedef yok` : `Bugünkü hedef: ${DAILY_TARGET} arama`}</h2>
+      {!pause && <div className="rivals">
         {rows.map((r) => {
           const pct = Math.min(100, (r.today_calls / DAILY_TARGET) * 100)
           const done = r.today_calls >= DAILY_TARGET
@@ -83,7 +85,7 @@ export default function Rivalry() {
             </div>
           )
         })}
-      </div>
+      </div>}
 
       <h2 className="section">Bu hafta</h2>
       <div className="rivals">
