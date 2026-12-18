@@ -1,4 +1,5 @@
 import { useGoals } from './Goals'
+import { pauseOn } from '../lib/pause'
 import { MILESTONES } from '../lib/milestones'
 import StartSession from '../components/StartSession'
 import { useCallback, useEffect, useState } from 'react'
@@ -134,6 +135,7 @@ export default function Today() {
 
 // Bugün'ün başında seviye kartı → Hedefler sayfası
 function LevelCard() {
+  const { on } = useLarp()
   const g = useGoals()
   if (!g || !g.next) return null
   const p = Math.min(100, Math.round(((g.rev - g.prev) / (g.next - g.prev)) * 100))
@@ -143,7 +145,7 @@ function LevelCard() {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="lv-q-top"><b>Seviye {g.level + 1} / {MILESTONES.length - 1}</b><span className="faint">{tl(g.left)} kaldı</span></div>
         <div className="lv-bar sm"><i style={{ width: `${p}%` }} /></div>
-        <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>Görev: bugün {g.dailyCalls} arama · ≈{g.needCalls} arama seviye atlatır ›</div>
+        <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>{!on && pauseOn() ? 'Arama molası' : `Görev: bugün ${g.dailyCalls} arama`} · ≈{g.needCalls} arama seviye atlatır ›</div>
       </div>
     </Link>
   )

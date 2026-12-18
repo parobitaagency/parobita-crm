@@ -4,6 +4,7 @@ import { supabase, tl, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { ERA, MILESTONES } from '../lib/milestones'
 import { larpGoals, useLarp } from '../lib/larp'
+import { pauseEnd, pauseOn } from '../lib/pause'
 
 // Hedefler: 1M yolu oyun seviyeleri gibi. Her seviye bir ara hedef; seviyeyi geçmek için gereken
 // satış → toplantı → arama sayısı kendi gerçek oranlarımızdan hesaplanır. Günlük/haftalık görevler buradan çıkar.
@@ -68,6 +69,8 @@ const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / Math.max(
 export default function Goals() {
   const { me, people } = useSession()
   const g = useGoals()
+  const { on } = useLarp()
+  const pause = on ? null : pauseOn()
   if (!g) return <div className="page"><div className="empty">Yükleniyor…</div></div>
   const weekMeet = g.week.filter((c) => c.outcome === 'toplanti').length
 
@@ -100,6 +103,7 @@ export default function Goals() {
           </div>
           <div className="faint" style={{ fontSize: 12, margin: '6px 2px 0' }}>Oranlar sizin gerçek aramalarınızdan hesaplanıyor; veri arttıkça netleşiyor.</div>
 
+          {pause ? <div className="faint" style={{ margin: '14px 2px 0' }}>Arama molası · {pauseEnd(pause)} sonuna kadar görev yok</div> : <>
           <h3 className="section-title">Görevler</h3>
           <div className="lv-quests">
             {people.map((p) => {
@@ -109,6 +113,7 @@ export default function Goals() {
             <Quest icon={weekMeet >= g.weeklyMeet ? '✅' : '🤝'} label={`Bu hafta ${g.weeklyMeet} toplantı`} sub="ekip, haftalık görev" done={weekMeet} of={g.weeklyMeet} />
           </div>
           <div className="faint" style={{ fontSize: 12, margin: '6px 2px 0' }}>Görevler bu seviyeyi 2 haftada geçecek tempoya göre ayarlı.</div>
+          </>}
         </>
       )}
 
