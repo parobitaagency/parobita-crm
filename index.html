@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/icon-192.png" />
-    <link rel="apple-touch-icon" href="/icons/home/m0.png" />
+    <link rel="apple-touch-icon" href="/icons/m0.png" />
+    <script>
+      // Ana ekran ikonu: telefon/tablette siyah zemin, Mac ve masaüstünde (Dock) beyaz. Varsayılan beyaz.
+      (function () {
+        var n = navigator
+        var mobil = /iPhone|iPad|iPod|Android/i.test(n.userAgent) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1)
+        if (!mobil) return
+        var t = document.querySelector('link[rel="apple-touch-icon"]')
+        if (t) t.setAttribute('href', '/icons/home/m0.png')
+        function m() {
+          var l = document.querySelector('link[rel="manifest"]')
+          if (l) l.setAttribute('href', '/manifest-mobile.webmanifest')
+        }
+        m(); document.addEventListener('DOMContentLoaded', m)
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
