@@ -27,7 +27,7 @@ export function useRevenue() {
 
 // Safari "Ana Ekrana Ekle" anındaki <link rel="apple-touch-icon">'u okur → kademeye göre ikon
 export function applyTierIcon(tier: number) {
-  const href = `/icons/m${tier}.png`
+  const href = `/icons/home/m${tier}.png` // ana ekran: siyah zemin (uygulama içi ve favicon beyaz kalır)
   let el = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
   if (!el) { el = document.createElement('link'); el.rel = 'apple-touch-icon'; document.head.appendChild(el) }
   if (el.getAttribute('href') !== href) el.setAttribute('href', href)
