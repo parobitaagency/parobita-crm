@@ -10,6 +10,7 @@ interface Ctx {
   marathon: { done: number; target: number } | null
   refreshBadges: () => void
   loading: boolean
+  profileError: string
 }
 
 const SessionCtx = createContext<Ctx>({} as Ctx)
@@ -21,6 +22,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [people, setPeople] = useState<Profile[]>([])
   const [badges, setBadges] = useState({ missing: 0, awaiting: 0 })
   const [loading, setLoading] = useState(true)
+  const [profileError, setProfileError] = useState('')
   const [marathon, setMarathon] = useState<{ done: number; target: number } | null>(null)
 
   useEffect(() => {
@@ -61,8 +63,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!session) { setMe(null); return }
     ;(async () => {
       try {
-      const { data, error } = await supabase.from('profiles').select('*').order('full_name')
-      let list: Profile[] = ((data ?? []) as Profile[]).map(({ id, full_name, role, nick }) => ({ id, full_name, role, nick: nick ?? null }))
+      // '*' KULLANMA: shortcut_token istemciye kapalı, '*' sorgunun tamamını "permission denied" ile düşürür.
+      // nick sütunu 055 uygulanana kadar yok ya da izinsiz olabilir; o zaman onsuz oku.
+      const withNick = await supabase.from('profiles').select('id, full_name, role, nick').order('full_name')
+      const { data, error } = withNick.error
+        ? await supabase.from('profiles').select('id, full_name, role').order('full_name')
+        : withNick
+      let list: Profile[] = ((data ?? []) as unknown as Profile[]).map(({ id, full_name, role, nick }) => ({ id, full_name, role, nick: nick ?? null }))
       // İnternet yoksa en son kaydedilen kullanıcı bilgisini kullan
       if (error || !list.length) {
         try { list = JSON.parse(localStorage.getItem('pb-people') ?? '[]') as Profile[] } catch { list = [] }
@@ -71,6 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       setPeople(list)
       setMe(list.find((p) => p.id === session.user.id) ?? null)
+      setProfileError(error ? (error.message || 'bağlantı hatası') : '')
       await refreshBadges()
       } finally { setLoading(false) }
     })()
@@ -85,7 +93,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [session, refreshBadges])
 
   return (
-    <SessionCtx.Provider value={{ session, me, people, badges, marathon, refreshBadges, loading }}>
+    <SessionCtx.Provider value={{ session, me, people, badges, marathon, refreshBadges, loading, profileError }}>
       {children}
     </SessionCtx.Provider>
   )

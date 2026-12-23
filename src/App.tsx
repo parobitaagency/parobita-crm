@@ -9,6 +9,8 @@ import { prefetchAll } from './lib/prefetch'
 import LiquidPill from './components/LiquidPill'
 import TabBar, { pillCtl } from './components/TabBar'
 import Login from './pages/Login'
+import NewPassword from './pages/NewPassword'
+import { openedFromRecovery } from './lib/auth'
 import Today from './pages/Today'
 import Leads from './pages/Leads'
 import Meetings from './pages/Meetings'
@@ -26,7 +28,8 @@ const NAV = [
 ]
 
 export default function App() {
-  const { session, me, badges, marathon, loading } = useSession()
+  const { session, me, badges, marathon, loading, profileError } = useSession()
+  const [recovering, setRecovering] = useState(openedFromRecovery)
   useEffect(() => {
     if (!me) return
     const t = setTimeout(() => prefetchAll(me.id), 1500)
@@ -34,12 +37,13 @@ export default function App() {
   }, [me])
   if (loading) return <Loading />
   if (!session) return <Login />
+  if (recovering) return <NewPassword onDone={() => setRecovering(false)} />
   if (!me)
     return (
       <div className="login"><div className="box">
-        <h1>{navigator.onLine ? 'Hesap hazır değil' : 'İnternet yok'}</h1>
-        <p className="muted">{navigator.onLine ? 'Bu e-posta için profil tanımlanmamış. Burak\'a haber ver.' : 'Uygulamayı bir kere internetliyken aç; sonra internetsiz de çalışır.'}</p>
-        {!navigator.onLine && <button className="btn" style={{ marginRight: 8 }} onClick={() => location.reload()}>Tekrar dene</button>}
+        <h1>{!navigator.onLine ? 'İnternet yok' : profileError ? 'Profil yüklenemedi' : 'Hesap hazır değil'}</h1>
+        <p className="muted">{navigator.onLine ? profileError ? `Girişin tamam, ama sunucu profilini vermedi: ${profileError}` : 'Bu e-posta için profil tanımlanmamış. Burak\'a haber ver.' : 'Uygulamayı bir kere internetliyken aç; sonra internetsiz de çalışır.'}</p>
+        {(!navigator.onLine || profileError) && <button className="btn" style={{ marginRight: 8 }} onClick={() => location.reload()}>Tekrar dene</button>}
         <button className="btn" onClick={() => supabase.auth.signOut()}>Çıkış yap</button>
       </div></div>
     )
