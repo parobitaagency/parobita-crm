@@ -5,6 +5,8 @@ import { useSession } from '../lib/session'
 import LeadPanel, { type Outcome } from '../components/LeadPanel'
 import { dirUrl, fmtKm, geocodeMissing, km, useBase, type Pt } from '../lib/geo'
 import { useLarp } from '../lib/larp'
+import { badNiche, nicheOf } from '../lib/niche'
+import NicheFix from '../components/NicheFix'
 
 type View = 'sira' | 'aranacak' | 'tekrar' | 'toplanti' | 'tumu' | 'ayiklanan'
 const VIEWS: { k: View; l: string }[] = [
@@ -104,19 +106,20 @@ export default function Leads() {
   const clearF = () => { setStatuses([]); setDistrict(''); setDateF(''); setSort('varsayilan') }
   const toggle = (st: LeadStatus) => setStatuses((xs) => (xs.includes(st) ? xs.filter((x) => x !== st) : [...xs, st]))
 
+  const [nicheRev, setNicheRev] = useState(0)
   useEffect(() => {
     supabase.from('leads').select('niche, district').then(({ data }) => {
-      setNiches([...new Set((data ?? []).map((d) => d.niche as string).filter(Boolean))].sort())
+      setNiches([...new Set((data ?? []).map((d) => d.niche as string).filter((n) => !badNiche(n)))].sort((a, b) => a.localeCompare(b, 'tr')))
       const freq = new Map<string, number>()
       ;(data ?? []).forEach((d) => { const k = ((d.district as string) || '').split(/[\/(,]/)[0].trim(); if (k) freq.set(k, (freq.get(k) ?? 0) + 1) })
       setDistricts([...freq].filter(([, n]) => n >= 2).sort((a, b) => a[0].localeCompare(b[0], 'tr')).map(([k]) => k))
     })
-  }, [])
+  }, [nicheRev])
 
   // Durum çiplerindeki sayılar
   useEffect(() => {
     if (world) {
-      const xs = world.leads.filter((l) => (who === 'all' || l.assigned_to === who) && (!niche || l.niche === niche) && (!district || (l.district ?? '').toLocaleLowerCase('tr').includes(district.toLocaleLowerCase('tr'))))
+      const xs = world.leads.filter((l) => (who === 'all' || l.assigned_to === who) && (!niche || nicheOf(l) === niche) && (!district || (l.district ?? '').toLocaleLowerCase('tr').includes(district.toLocaleLowerCase('tr'))))
       setCounts(Object.fromEntries(CHIPS.map((st) => [st, xs.filter((l) => l.status === st).length])))
       return
     }
@@ -140,7 +143,7 @@ export default function Leads() {
       else if (who !== 'all') list = list.filter((l) => l.assigned_to === who)
       const want: LeadStatus[] | null = statuses.length ? statuses : view === 'aranacak' || view === 'sira' ? ['yeni', 'acmadi'] : view === 'tekrar' ? ['sonra_ara', 'wp', 'uzun_vade'] : view === 'toplanti' ? ['toplanti', 'musteri'] : null
       if (want) list = list.filter((l) => want.includes(l.status))
-      if (niche) list = list.filter((l) => l.niche === niche)
+      if (niche) list = list.filter((l) => nicheOf(l) === niche)
       if (district) list = list.filter((l) => lc(l.district).includes(lc(district)))
       if (dateF) {
         const d = new Date(); d.setHours(0, 0, 0, 0)
@@ -239,6 +242,7 @@ export default function Leads() {
           <StartSession className="btn primary">▶ Arama seansı başlat</StartSession>
           <button className={'btn' + (selMode ? ' primary' : '')} onClick={() => (selMode ? exitSel() : setSelMode(true))}>{selMode ? 'Seçimi bitir' : '📇 Rehbere ekle'}</button>
         </div>
+        {me?.role === 'owner' && <NicheFix options={niches} onFixed={() => setNicheRev((x) => x + 1)} />}
         {selMode && <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>Eklemek istediklerine dokun, alttaki “Rehbere kaydet”e bas.</div>}
       </div>
 
@@ -345,7 +349,7 @@ export default function Leads() {
                   </label>
                 </td>
                 {view === 'tekrar' && <td className={'nowrap ' + (due(l) ? 'warn-dot' : 'muted')}>{l.call_back_at ? shortDate(l.call_back_at) : 'Tarih yok'}</td>}
-                <td className="muted nowrap">{l.niche}</td>
+                <td className="muted nowrap">{nicheOf(l)}</td>
                 <td className="muted nowrap">{l.district}</td>
                 <td className="muted nowrap">{fmtKm(km(origin ?? base, l))}</td>
                 <td className="muted nowrap">{l.rating ? `★ ${l.rating}` : ''}</td>

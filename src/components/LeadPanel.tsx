@@ -6,6 +6,7 @@ import { STATUS, supabase, telHref, waLink, type Lead, type LeadStatus, shortNam
 import { useSession } from '../lib/session'
 import { blockerAt, busyLabel, gapLabel, useBusy, useTips } from '../lib/busy'
 import { geocodeMissing } from '../lib/geo'
+import { badNiche, NICHES, nicheOf } from '../lib/niche'
 
 export type Outcome = 'acmadi' | 'sonra_ara' | 'red' | 'toplanti' | 'wp' | 'uzun_vade' | 'gecersiz'
 const OUTCOMES: { k: Outcome; e: string; l: string }[] = [
@@ -84,7 +85,11 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
         <Prop k="Telefon">
           <input defaultValue={l.phone ?? ''} onBlur={(e) => e.target.value !== (l.phone ?? '') && patch({ phone: e.target.value || null })} />
         </Prop>
-        <Prop k="Niş"><input defaultValue={l.niche ?? ''} onBlur={(e) => patch({ niche: e.target.value || null })} /></Prop>
+        <Prop k="Niş"><input list="nisler" placeholder="Niş seç ya da yaz" defaultValue={nicheOf(l) ?? ''} onBlur={(e) => {
+          const n = e.target.value.trim()
+          if (badNiche(n)) e.target.value = nicheOf(l) ?? '' // boş ya da "Diğer" kaydedilmez
+          else if (n !== l.niche) patch({ niche: n })
+        }} /><datalist id="nisler">{NICHES.map((n) => <option key={n} value={n} />)}</datalist></Prop>
         <Prop k="Semt"><input defaultValue={l.district ?? ''} onBlur={(e) => patch({ district: e.target.value || null })} /></Prop>
         <Prop k="Adres"><span className="muted">{l.address || '—'}</span></Prop>
         <Prop k="Puan">{l.rating ? `★ ${l.rating}` : '—'}{l.review_count ? <span className="faint">&nbsp;· {l.review_count} yorum</span> : null}</Prop>

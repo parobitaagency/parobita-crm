@@ -205,9 +205,11 @@ select.filter { border-radius: 999px; padding: 6px 12px; background: var(--bg-ho
   border-radius: 12px; padding: 6px 10px; font-size: 12px; display: flex; flex-direction: column; white-space: nowrap; z-index: 2; }
 .viz-tip span { color: var(--text-2); }
 .viz-empty { padding: 28px 0; text-align: center; color: var(--text-3); }
+.niche-fix { margin-top: 10px; }
+.niche-fix .item select { max-width: 46%; }
 .seg { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
-.hbars { display: flex; flex-direction: column; gap: 10px; }
-.hbar { display: grid; grid-template-columns: minmax(80px, 30%) 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+.hbars { display: grid; grid-template-columns: minmax(80px, 30%) 1fr auto; gap: 10px; }
+.hbar { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; gap: 10px; font-size: 13px; }
 .hbar-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hbar-track { height: 10px; border-radius: 5px; background: var(--bg-hover); overflow: hidden; }
 .hbar-fill { height: 100%; border-radius: 5px; background: #257de0; min-width: 4px; }
@@ -229,7 +231,7 @@ select.filter { border-radius: 999px; padding: 6px 12px; background: var(--bg-ho
   .stats-6 .stat:nth-child(2n) { border-right: 0; }
   .stats-6 .stat:nth-last-child(-n+2) { border-bottom: 0; }
   .viz-2 { grid-template-columns: 1fr; gap: 0; }
-  .hbar { grid-template-columns: minmax(70px, 34%) 1fr auto; }
+  .hbars { grid-template-columns: fit-content(34%) minmax(40px, 1fr) auto; }
   .tabbar a { font-size: 10px; }
 }
 @media (max-width: 760px) { .seg .tab { padding: 5px 11px; font-size: 13px; } .seg { flex-wrap: nowrap; overflow-x: auto; } }
