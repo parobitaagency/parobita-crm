@@ -16,6 +16,7 @@ import Leads from './pages/Leads'
 import Meetings from './pages/Meetings'
 import Deals from './pages/Deals'
 import Goals from './pages/Goals'
+import Finance from './pages/Finance'
 import Analytics from './pages/Analytics'
 
 const sv = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, viewBox: '0 0 24 24' }
@@ -147,7 +148,7 @@ function Shell({ warn, name, marathon }: { warn: number; name: string; marathon:
         <div className="side-nav" style={{ ['--i' as string]: idx }}>
           <LiquidPill idx={idx} axis="y" className="side-pill" />
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
+            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
               {n.icon}
               {n.label}
               {n.to === '/toplantilar' && warn > 0 && <span className="count warn">{warn}</span>}
@@ -171,6 +172,7 @@ function Shell({ warn, name, marathon }: { warn: number; name: string; marathon:
             <Route path="/leadler" element={<Leads />} />
             <Route path="/toplantilar" element={<Meetings />} />
             <Route path="/satislar" element={<Deals />} />
+            <Route path="/satislar/gelir-gider" element={<Finance />} />
             <Route path="/analiz" element={<Analytics />} />
             <Route path="/hedefler" element={<Goals />} />
             <Route path="*" element={<Navigate to="/" />} />
