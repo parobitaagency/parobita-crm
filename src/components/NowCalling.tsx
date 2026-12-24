@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, telHref } from '../lib/supabase'
+import { tipLabel, useBusy, useTips } from '../lib/busy'
+import type { Pt } from '../lib/geo'
 
 interface Now {
   id: string; business_name: string; niche: string | null; district: string | null; address: string | null
@@ -27,6 +29,17 @@ export default function NowCalling({ compact = false }: { compact?: boolean }) {
     window.addEventListener('focus', onVis)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis) }
   }, [load])
+  // Telefondayken müşteriye söylenecek saatler: aranan işletmenin yerine göre
+  const [at, setAt] = useState<Pt | null>(null)
+  const id = now?.id
+  useEffect(() => {
+    setAt(null)
+    if (!id) return
+    let alive = true
+    supabase.from('leads').select('lat, lng').eq('id', id).maybeSingle().then(({ data }) => { if (alive && data?.lat != null) setAt({ lat: data.lat, lng: data.lng }) })
+    return () => { alive = false }
+  }, [id])
+  const tips = useTips(useBusy(id, !!id, at), at)
   if (!now) return null
   const why = (now.notes ?? '').split('\n').find((l) => /neden/i.test(l)) ?? (now.notes ?? '').split('\n')[0]
   const mins = Math.max(0, Math.round((Date.now() - new Date(now.served_at).getTime()) / 60000))
@@ -41,8 +54,12 @@ export default function NowCalling({ compact = false }: { compact?: boolean }) {
         {[now.niche, now.district].filter(Boolean).join(' · ')}
         {now.rating ? ` · ★ ${now.rating}${now.review_count ? ` (${now.review_count})` : ''}` : ''}
       </div>
+      {tips.length > 0 && (
+        <div className="nc-tips"><span>Toplantı için öner</span>{tips.map((x) => <b key={x.t} title={x.why}>{tipLabel(x.t)}</b>)}</div>
+      )}
       {(open || !compact) && (
         <div className="nc-more">
+          {tips.map((x) => <div key={x.t}>{tipLabel(x.t)}: {x.why}</div>)}
           {now.address && <div>{now.address}</div>}
           {now.phone && <a className="call-link" href={telHref(now.phone)} onClick={(e) => e.stopPropagation()}>{now.phone}</a>}
           {why && <div className="nc-why">{why}</div>}

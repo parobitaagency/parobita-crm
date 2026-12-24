@@ -871,3 +871,18 @@ body::after {
 .fin-h { align-items: flex-end; margin-bottom: 8px; }
 .fin-h .section { margin-bottom: 0; }
 @media (max-width: 760px) { .fin-h .section .sub { display: block; margin: 2px 0 0; } }
+
+/* Akıllı toplantı saati */
+.when-tips { display: flex; flex-direction: column; gap: 6px; padding: 0 14px; }
+.when-tips-h { font-size: 12.5px; color: var(--text-2); }
+.when-tip { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; padding: 9px 12px; border-radius: 12px;
+  border: 0.5px solid var(--glass-edge); background: var(--glass); color: inherit; font: inherit; cursor: pointer; transition: transform .2s var(--ease), background .2s; }
+.when-tip:active { transform: scale(.98); }
+.when-tip b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.when-tip b::first-letter { text-transform: uppercase; }
+.when-tip span { font-size: 12.5px; color: var(--text-2); }
+.when-tip.on { background: var(--accent); color: #fff; }
+.when-tip.on span { color: rgba(255,255,255,.85); }
+.nc-tips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
+.nc-tips > span { color: var(--text-2); }
+.nc-tips b { font-weight: 600; font-variant-numeric: tabular-nums; padding: 3px 10px; border-radius: 999px; background: var(--bg-active); }

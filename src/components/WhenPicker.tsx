@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { DAYS_SHORT, FLEX_HOUR, dayDiff, fmtWhen, parseWhen } from '../lib/when'
-import { blockerAt, busyLabel, earliestFree, hhmmOf, type Busy } from '../lib/busy'
+import { blockerAt, busyLabel, earliestFree, gapLabel, hhmmOf, tipLabel, type Busy } from '../lib/busy'
+import type { Tip } from '../lib/slots'
 
 export interface When { iso: string | null; flex: boolean }
 
@@ -45,10 +46,11 @@ function Wheel({ items, value, onChange, label, off }: { items: number[]; value:
 /**
  * Gün + saat seçici: yazıyla gir, hafta günü çipleri, gerekirse takvim, alarm tekerleği.
  * allowFlex: "Gün içinde (saat esnek)" seçeneği (toplantılar için).
- * busy: planlı toplantılar. Verilirse çakışan saatler (30 dk yol payıyla) seçilemez, en erken boş saate kayar.
+ * busy: planlı toplantılar. Verilirse çakışan saatler (mesafeye göre yol payıyla) seçilemez, en erken boş saate kayar.
+ * tips: yolu en az uzatan saat önerileri.
  */
-export default function WhenPicker({ value, onChange, allowFlex = false, defaultHour = 10, quick, busy }: {
-  value: When; onChange: (v: When) => void; allowFlex?: boolean; defaultHour?: number; quick?: [string, () => When][]; busy?: Busy[]
+export default function WhenPicker({ value, onChange, allowFlex = false, defaultHour = 10, quick, busy, tips }: {
+  value: When; onChange: (v: When) => void; allowFlex?: boolean; defaultHour?: number; quick?: [string, () => When][]; busy?: Busy[]; tips?: Tip[]
 }) {
   const d = value.iso ? new Date(value.iso) : null
   const [text, setText] = useState('')
@@ -66,7 +68,7 @@ export default function WhenPicker({ value, onChange, allowFlex = false, default
     const b = !flex ? blockerAt(busy, x.getTime()) : null
     if (b) { // dolu saat seçilemez: en erken boş saate kay ve hatırlat
       const f = earliestFree(busy, x.getTime())
-      setNote(`${hhmmOf(x.getTime())} dolu: ${busyLabel(b)} toplantısı var. Toplantılar arasında 30 dk yol payı olmalı${f ? `, en erken ${hhmmOf(f)}.` : '. Bu günde boş saat kalmadı, başka gün seç.'}`)
+      setNote(`${hhmmOf(x.getTime())} dolu: ${busyLabel(b)} toplantısı var. Yol için ${gapLabel(b)} ara gerekiyor${f ? `, en erken ${hhmmOf(f)}.` : '. Bu günde boş saat kalmadı, başka gün seç.'}`)
       if (f) onChange({ iso: new Date(f).toISOString(), flex })
       return
     }
@@ -113,6 +115,18 @@ export default function WhenPicker({ value, onChange, allowFlex = false, default
         </div>
       )}
 
+      {tips && tips.length > 0 && (
+        <div className="when-tips">
+          <div className="when-tips-h">Yola en uygun saatler</div>
+          {tips.map((x) => (
+            <button key={x.t} type="button" className={'when-tip' + (!value.flex && d?.getTime() === x.t ? ' on' : '')}
+              onClick={() => { setNote(''); onChange({ iso: new Date(x.t).toISOString(), flex: false }) }}>
+              <b>{tipLabel(x.t)}</b><span>{x.why}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="when-days" ref={daysRef}>
         {far && <button type="button" className="day on far">
           <span>{DAYS_SHORT[d!.getDay()]}</span><b>{d!.getDate()}</b><span>{d!.toLocaleDateString('tr-TR', { month: 'short' })}</span>
@@ -148,7 +162,7 @@ export default function WhenPicker({ value, onChange, allowFlex = false, default
       </div>
       {note && <div className="when-note">⚠️ {note}</div>}
       {dayBusy.length > 0 && (
-        <div className="when-busy">Bu gün dolu: {dayBusy.map(busyLabel).join(' · ')}. Çakışan saatler seçilemez, toplantılar arasında 30 dk yol payı bırakılır.</div>
+        <div className="when-busy">Bu gün dolu: {dayBusy.map(busyLabel).join(' · ')}. Araya mesafeye göre yol payı bırakılır, en az 30 dk.</div>
       )}
       {value.flex && <div className="when-flexnote">Saat sorulmaz, o gün sabah hatırlatılır. “Nasıl geçti?” akşam 19:00’dan sonra gelir.</div>}
 
@@ -158,7 +172,7 @@ export default function WhenPicker({ value, onChange, allowFlex = false, default
 }
 
 /** Satırda okunur zaman; dokununca seçici açılır, "Kaydet" ile yazar. */
-export function WhenField({ value, onSave, allowFlex, empty = 'Zaman seç', busy }: { value: When; onSave: (v: When) => void; allowFlex?: boolean; empty?: string; busy?: Busy[] }) {
+export function WhenField({ value, onSave, allowFlex, empty = 'Zaman seç', busy, tips }: { value: When; onSave: (v: When) => void; allowFlex?: boolean; empty?: string; busy?: Busy[]; tips?: Tip[] }) {
   const [open, setOpen] = useState(false)
   const [v, setV] = useState<When>(value)
   useEffect(() => { if (!open) setV(value) }, [value, open])
@@ -169,7 +183,7 @@ export function WhenField({ value, onSave, allowFlex, empty = 'Zaman seç', busy
       </button>
       {open && (
         <div className="when-pop">
-          <WhenPicker value={v} onChange={setV} allowFlex={allowFlex} busy={busy} />
+          <WhenPicker value={v} onChange={setV} allowFlex={allowFlex} busy={busy} tips={tips} />
           <div className="when-actions">
             <button type="button" className="btn ghost" onClick={() => { setV(value); setOpen(false) }}>Vazgeç</button>
             <button type="button" className="btn primary" disabled={!v.iso} onClick={() => { onSave(v); setOpen(false) }}>Kaydet</button>
