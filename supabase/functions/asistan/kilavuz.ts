@@ -55,6 +55,8 @@ export const KILAVUZ = `
 - Pano: toplantı → demo → teklif → düşünüyor → satış / kayıp. Ödemeler, 1M hedef çubuğu ve sıradaki ara hedef.
 - Her ödeme geldiği anda 50/50 bölünür, ortak kasa yok.
 
+- Gelir / Gider (sadece kurucular): Satışlar'ın üstündeki sekmeden açılır. Aylık giderler, borçlar, tahsil edilen gelirler ve ay ay net. Gidere ya da borca dokununca düzenlenir, "Ödendi" ile ödeme girilir. Arayıcıya bundan bahsetme.
+
 ## Analiz
 - Dönem ve kişi seçilir; ciro, satış, tahsilat, arama, toplantı, huni, niş/semt kırılımı, arama saati ısı haritası, içgörüler.
 - 🎭 Potansiyel: artık bütün CRM'de. Her ekranın sağ üstündeki 🎭 düğmesiyle açılır, üstte mor "Potansiyel modu" şeridi çıkar, şeride dokununca aylık hedef seçilir. Açıkken Bugün (sayılar, toplantılar, tekrar aranacaklar, WhatsApp), rakip kartları, seviye kartı ve Hedefler, Toplantılar ve takvim, Satışlar, lead durumları ve Analiz o hızda olsaydı nasıl görüneceğiyle dolar. Lead'ler gerçek, aramalar, toplantılar ve satışlar sahte. Mod açıkken hiçbir şey kaydedilmez (değişiklik yapılırsa uyarı çıkar). Bildirimler, "şu an arıyor", Asistan ve kişisel takvim etkinlikleri gerçek kalır. Analiz'deki "bu raddeye gelmek için" planı yerinde.

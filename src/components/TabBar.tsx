@@ -86,7 +86,7 @@ export default function TabBar({ items, idx, badge }: { items: Item[]; idx: numb
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
       <span ref={pill} className="tab-pill" style={{ transform: pos(idx) }} />
       {items.map((it) => (
-        <NavLink key={it.to} to={it.to} end className={({ isActive }) => (isActive ? 'active' : '')} draggable={false}
+        <NavLink key={it.to} to={it.to} end={it.to === '/'} className={({ isActive }) => (isActive ? 'active' : '')} draggable={false}
           onClick={(e) => { if (e.detail !== 0) e.preventDefault() }}>
           {it.icon}
           {it.label}

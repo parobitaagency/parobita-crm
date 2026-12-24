@@ -5,6 +5,7 @@ import Panel, { Prop } from '../components/Panel'
 import { WhenField } from '../components/WhenPicker'
 import { useSession } from '../lib/session'
 import { Link } from 'react-router-dom'
+import { SalesTabs } from './Finance'
 import { isFake, larpDeals, useLarp } from '../lib/larp'
 
 const TARGET = 1_000_000
@@ -82,6 +83,7 @@ function DealPanel({ deal, onClose, onSaved }: { deal: Deal; onClose: () => void
 }
 
 export default function Deals() {
+  const { me } = useSession()
   const [realDeals, setDeals] = useState<Deal[]>([])
   // 🎭 Potansiyel modu: sahte dünyadaki anlaşmalar + ondan önce kapanmış gerçek olanlar
   const { world } = useLarp()
@@ -109,6 +111,7 @@ export default function Deals() {
         <div className="page-icon">◆</div>
         <h1 className="title">Satışlar</h1>
       </div>
+      {me?.role === 'owner' && !world && <SalesTabs on="satis" />}
 
       <Link to="/analiz" className="stats stats-link">
         <div className="stat"><div className="k">Bu ay ciro ›</div><div className="v">{tl(monthRev)}</div></div>
