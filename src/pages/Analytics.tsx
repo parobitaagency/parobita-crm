@@ -447,7 +447,8 @@ export default function Analytics() {
 
   // İçgörüler
   const insights: string[] = []
-  if (breakdown[0] && cur.won.length > 1) insights.push(`En çok ciro ${dim === 'kisi' ? '' : 'getiren ' + (dim === 'nis' ? 'niş' : dim === 'semt' ? 'semt' : 'paket') + ': '}${breakdown[0].k} (${tl(breakdown[0].v)}).`)
+  const topB = breakdown.find((b) => b.k !== 'Niş seçilmedi')
+  if (topB && cur.won.length > 1) insights.push(`En çok ciro ${dim === 'kisi' ? '' : 'getiren ' + (dim === 'nis' ? 'niş' : dim === 'semt' ? 'semt' : 'paket') + ': '}${topB.k} (${tl(topB.v)}).`)
   const bestCell = heat.flatMap((row, wi) => row.map((c, hi) => ({ wi, h: hi + 9, ...c }))).filter((c) => c.calls >= 5).sort((a, b) => b.ans / b.calls - a.ans / a.calls)[0]
   if (bestCell) insights.push(`Telefonu en çok ${WEEKDAYS[bestCell.wi]} ${bestCell.h}:00–${bestCell.h + 1}:00 arası açıyorlar (%${pct(bestCell.ans, bestCell.calls)}).`)
   if (cur.calls.length >= 20) insights.push(`Her ${Math.max(1, Math.round(cur.calls.length / Math.max(1, cur.meet)))} aramada 1 toplantı çıkıyor${cur.won.length ? `, her ${Math.max(1, Math.round(cur.calls.length / cur.won.length))} aramada 1 satış` : ''}.`)
