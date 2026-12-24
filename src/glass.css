@@ -883,6 +883,12 @@ body::after {
 .when-tip span { font-size: 12.5px; color: var(--text-2); }
 .when-tip.on { background: var(--accent); color: #fff; }
 .when-tip.on span { color: rgba(255,255,255,.85); }
-.nc-tips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
-.nc-tips > span { color: var(--text-2); }
-.nc-tips b { font-weight: 600; font-variant-numeric: tabular-nums; padding: 3px 10px; border-radius: 999px; background: var(--bg-active); }
+.nc-cal { margin-top: 10px; cursor: default; }
+.nc-cal-h { display: flex; justify-content: space-between; width: 100%; min-height: 32px; align-items: center; border: 0; background: none; padding: 0; color: var(--text-2); font: inherit; font-size: 13px; cursor: pointer; }
+.nc-day { display: grid; grid-template-columns: 66px 1fr; gap: 10px; padding: 7px 0; border-top: 0.5px solid var(--line); font-variant-numeric: tabular-nums; }
+.nc-day > div { min-width: 0; }
+.nc-day-n b { display: block; font-size: 14px; font-weight: 600; }
+.nc-day-n i { font-style: normal; font-size: 11.5px; color: var(--accent); font-weight: 600; }
+.nc-free { font-size: 14px; font-weight: 600; }
+.nc-full { font-size: 14px; color: var(--danger); }
+.nc-stop { font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

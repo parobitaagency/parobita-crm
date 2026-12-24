@@ -74,3 +74,28 @@ export function suggest(stops: Stop[], target: Pt | null, base: Pt | null, now =
   }
   return out.map(({ t, why }) => ({ t, why }))
 }
+
+export interface DayPlan { day: number; free: [number, number][]; stops: { s: number; flex: boolean; name: string; drive: number | null }[] }
+
+/** Telefondayken bakılacak takvim: her gün için bu işletmeyle toplantının BAŞLAYABİLECEĞİ saat aralıkları ve o günün toplantıları. */
+export function dayPlans(stops: Stop[], target: Pt | null, now = Date.now(), count = 5): DayPlan[] {
+  const out: DayPlan[] = []
+  for (let i = 0; i < 14 && out.length < count; i++) {
+    const day = new Date(now); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() + i)
+    if (day.getDay() === 0 || isHoliday(day) || pauseOn(day)) continue
+    const next = new Date(day); next.setDate(next.getDate() + 1)
+    const same = stops.filter((b) => b.s >= day.getTime() && b.s < next.getTime()).sort((a, b) => a.s - b.s)
+    const free: [number, number][] = []
+    for (let m = DAY_START * 60; m * MIN + DUR <= LAST_END * 60 * MIN; m += 15) {
+      const x = new Date(day); x.setHours(0, m, 0, 0)
+      const t = x.getTime()
+      const ok = t >= now + 60 * MIN && !same.some((b) => !b.flex && t < b.e + gapMs(b.at, target) && b.s < t + DUR + gapMs(target, b.at))
+      if (!ok) continue
+      const last = free[free.length - 1]
+      if (last && t - last[1] <= 15 * MIN) last[1] = t; else free.push([t, t])
+    }
+    if (i === 0 && !free.length && !same.length) continue
+    out.push({ day: day.getTime(), free, stops: same.map((b) => ({ s: b.s, flex: b.flex, name: b.name || b.who || 'Dolu', drive: driveMin(b.at, target) })) })
+  }
+  return out
+}

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, telHref } from '../lib/supabase'
-import { tipLabel, useBusy, useTips } from '../lib/busy'
+import { hhmmOf, useBusy, useTips } from '../lib/busy'
+import { dayPlans } from '../lib/slots'
 import type { Pt } from '../lib/geo'
 
 interface Now {
@@ -39,7 +40,12 @@ export default function NowCalling({ compact = false }: { compact?: boolean }) {
     supabase.from('leads').select('lat, lng').eq('id', id).maybeSingle().then(({ data }) => { if (alive && data?.lat != null) setAt({ lat: data.lat, lng: data.lng }) })
     return () => { alive = false }
   }, [id])
-  const tips = useTips(useBusy(id, !!id, at), at)
+  const busy = useBusy(null, !!id, at)
+  const tips = useTips(busy, at)
+  const plans = useMemo(() => (busy ? dayPlans(busy, at) : []), [busy, at])
+  const best = new Set(tips.slice(0, 1).map((x) => new Date(x.t).setHours(0, 0, 0, 0)))
+  const [cal, setCal] = useState(() => localStorage.getItem('pb-nc-cal') !== '0')
+  const toggleCal = () => { localStorage.setItem('pb-nc-cal', cal ? '0' : '1'); setCal(!cal) }
   if (!now) return null
   const why = (now.notes ?? '').split('\n').find((l) => /neden/i.test(l)) ?? (now.notes ?? '').split('\n')[0]
   const mins = Math.max(0, Math.round((Date.now() - new Date(now.served_at).getTime()) / 60000))
@@ -54,12 +60,27 @@ export default function NowCalling({ compact = false }: { compact?: boolean }) {
         {[now.niche, now.district].filter(Boolean).join(' · ')}
         {now.rating ? ` · ★ ${now.rating}${now.review_count ? ` (${now.review_count})` : ''}` : ''}
       </div>
-      {tips.length > 0 && (
-        <div className="nc-tips"><span>Toplantı için öner</span>{tips.map((x) => <b key={x.t} title={x.why}>{tipLabel(x.t)}</b>)}</div>
+      {plans.length > 0 && (
+        <div className="nc-cal" onClick={(e) => e.stopPropagation()} role="presentation">
+          <button type="button" className="nc-cal-h" onClick={toggleCal} aria-expanded={cal}>Toplantı bu saatlerde başlayabilir<span>{cal ? '▴' : '▾'}</span></button>
+          {cal && plans.map((p) => {
+            const d = new Date(p.day)
+            return (
+              <div className="nc-day" key={p.day}>
+                <div className="nc-day-n"><b>{d.toLocaleDateString('tr-TR', { weekday: 'short' })} {d.getDate()}</b>{best.has(p.day) && <i>en iyi gün</i>}</div>
+                <div>
+                  <div className={p.free.length ? 'nc-free' : 'nc-full'}>{p.free.length ? p.free.map(([a, b]) => (a === b ? hhmmOf(a) : `${hhmmOf(a)}–${hhmmOf(b)}`)).join(', ') : 'Dolu, başka gün söyle'}</div>
+                  {p.stops.map((x) => (
+                    <div className="nc-stop" key={x.s + x.name}>{x.flex ? 'Gün içinde' : hhmmOf(x.s)} {x.name}{x.drive != null ? ` · ~${x.drive} dk uzakta` : ''}</div>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
       )}
       {(open || !compact) && (
         <div className="nc-more">
-          {tips.map((x) => <div key={x.t}>{tipLabel(x.t)}: {x.why}</div>)}
           {now.address && <div>{now.address}</div>}
           {now.phone && <a className="call-link" href={telHref(now.phone)} onClick={(e) => e.stopPropagation()}>{now.phone}</a>}
           {why && <div className="nc-why">{why}</div>}
