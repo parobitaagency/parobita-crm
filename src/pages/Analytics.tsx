@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LOST_REASONS, PACKAGES, STAGES, supabase, tl, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
+import { nicheOf } from '../lib/niche'
 import { GOALS, rng, useLarp, worldMonth } from '../lib/larp'
 
 const TARGET = 1_000_000
@@ -50,16 +51,26 @@ function Tip({ x, y, children }: { x: string; y: number; children: React.ReactNo
 function TimeBars({ data, fmt, empty }: { data: { label: string; sub: string; v: number; extra?: string }[]; fmt: (n: number) => string; empty: string }) {
   const [hover, setHover] = useState<number | null>(null)
   const ref = useRef<HTMLDivElement>(null)
-  const W = 640, H = 200, pad = { l: 40, r: 8, t: 10, b: 24 }
+  // Çizim gerçek piksel genişliğinde: svg esnetilmez, yazılar her ekranda aynı oranda kalır
+  const [W, setW] = useState(0)
+  const has = data.some((d) => d.v)
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return
+    const measure = () => setW(el.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure); ro.observe(el)
+    return () => ro.disconnect()
+  }, [has])
+  const H = 200, pad = { l: 34, r: 8, t: 10, b: 24 }
   const max = Math.max(1, ...data.map((d) => d.v))
   const nice = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max / nice) * nice
   const bw = (W - pad.l - pad.r) / Math.max(1, data.length)
   const y = (v: number) => pad.t + (H - pad.t - pad.b) * (1 - v / top)
-  const every = Math.ceil(data.length / 8)
-  if (!data.some((d) => d.v)) return <div className="viz-empty">{empty}</div>
+  const every = Math.max(1, Math.ceil(data.length / Math.max(1, Math.min(8, Math.floor((W - pad.l - pad.r) / 44)))))
+  if (!has) return <div className="viz-empty">{empty}</div>
   return (
     <div className="viz" ref={ref} onPointerLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height: 200 }}>
+      {W > 0 && <svg width={W} height={H} style={{ display: 'block' }}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
             <line x1={pad.l} x2={W - pad.r} y1={y(top * f)} y2={y(top * f)} className="viz-grid" />
@@ -67,18 +78,18 @@ function TimeBars({ data, fmt, empty }: { data: { label: string; sub: string; v:
           </g>
         ))}
         {data.map((d, i) => {
-          const h = Math.max(0, y(0) - y(d.v)); const x = pad.l + i * bw + Math.max(1, bw * 0.15); const w = Math.max(2, bw * 0.7)
+          const h = Math.max(0, y(0) - y(d.v)); const x = pad.l + i * bw + Math.max(1, bw * 0.15); const w = Math.max(2, bw * 0.7); const k = Math.min(4, w / 2, h)
           return (
             <g key={i} onPointerEnter={() => setHover(i)} onClick={() => setHover(i)}>
               <rect x={pad.l + i * bw} y={pad.t} width={bw} height={H - pad.t - pad.b} fill="transparent" />
-              {d.v > 0 && <path d={`M${x},${y(0)} v${-Math.max(0, h - 4)} q0,-4 4,-4 h${w - 8} q4,0 4,4 v${Math.max(0, h - 4)} z`} className={'viz-bar' + (hover === i ? ' on' : '')} />}
+              {d.v > 0 && <path d={`M${x},${y(0)} v${-(h - k)} q0,${-k} ${k},${-k} h${w - 2 * k} q${k},0 ${k},${k} v${h - k} z`} className={'viz-bar' + (hover === i ? ' on' : '')} />}
               {i % every === 0 && <text x={pad.l + i * bw + bw / 2} y={H - 6} className="viz-axis" textAnchor="middle">{d.label}</text>}
             </g>
           )
         })}
-      </svg>
+      </svg>}
       {hover !== null && (
-        <Tip x={`${((pad.l + hover * bw + bw / 2) / W) * 100}%`} y={8}>
+        <Tip x={`clamp(64px, ${pad.l + hover * bw + bw / 2}px, calc(100% - 64px))`} y={8}>
           <b>{fmt(data[hover].v)}</b><span>{data[hover].sub}</span>{data[hover].extra && <span>{data[hover].extra}</span>}
         </Tip>
       )}
@@ -389,7 +400,7 @@ export default function Analytics() {
 
   // Kırılım
   const breakdown = useMemo(() => {
-    const key = (d: ADeal) => dim === 'nis' ? d.leads?.niche || 'Belirsiz' : dim === 'semt' ? d.leads?.district || 'Belirsiz'
+    const key = (d: ADeal) => dim === 'nis' ? nicheOf(d.leads) || 'Niş seçilmedi' : dim === 'semt' ? d.leads?.district || 'Belirsiz'
       : dim === 'paket' ? (d.package ? PACKAGES[d.package]?.label ?? d.package : 'Paket yok') : nameOf(d.owner_id ?? d.caller_id)
     const map = new Map<string, { v: number; n: number }>()
     cur.won.forEach((d) => { const k = key(d); const e = map.get(k) ?? { v: 0, n: 0 }; e.v += Number(d.amount ?? 0); e.n++; map.set(k, e) })
@@ -400,7 +411,7 @@ export default function Analytics() {
   const nicheConv = useMemo(() => {
     const map = new Map<string, { won: number; closed: number }>()
     ds.filter((d) => d.stage === 'satis' || d.stage === 'kayip').forEach((d) => {
-      const k = d.leads?.niche || 'Belirsiz'; const e = map.get(k) ?? { won: 0, closed: 0 }
+      const k = nicheOf(d.leads) || 'Niş seçilmedi'; const e = map.get(k) ?? { won: 0, closed: 0 }
       e.closed++; if (d.stage === 'satis') e.won++; map.set(k, e)
     })
     return [...map].filter(([, e]) => e.closed >= 2).map(([k, e]) => ({ k, v: pct(e.won, e.closed), sub: `${e.won}/${e.closed}` })).sort((a, b) => b.v - a.v).slice(0, 8)
@@ -436,7 +447,8 @@ export default function Analytics() {
 
   // İçgörüler
   const insights: string[] = []
-  if (breakdown[0] && cur.won.length > 1) insights.push(`En çok ciro ${dim === 'kisi' ? '' : 'getiren ' + (dim === 'nis' ? 'niş' : dim === 'semt' ? 'semt' : 'paket') + ': '}${breakdown[0].k} (${tl(breakdown[0].v)}).`)
+  const topB = breakdown.find((b) => b.k !== 'Niş seçilmedi')
+  if (topB && cur.won.length > 1) insights.push(`En çok ciro ${dim === 'kisi' ? '' : 'getiren ' + (dim === 'nis' ? 'niş' : dim === 'semt' ? 'semt' : 'paket') + ': '}${topB.k} (${tl(topB.v)}).`)
   const bestCell = heat.flatMap((row, wi) => row.map((c, hi) => ({ wi, h: hi + 9, ...c }))).filter((c) => c.calls >= 5).sort((a, b) => b.ans / b.calls - a.ans / a.calls)[0]
   if (bestCell) insights.push(`Telefonu en çok ${WEEKDAYS[bestCell.wi]} ${bestCell.h}:00–${bestCell.h + 1}:00 arası açıyorlar (%${pct(bestCell.ans, bestCell.calls)}).`)
   if (cur.calls.length >= 20) insights.push(`Her ${Math.max(1, Math.round(cur.calls.length / Math.max(1, cur.meet)))} aramada 1 toplantı çıkıyor${cur.won.length ? `, her ${Math.max(1, Math.round(cur.calls.length / cur.won.length))} aramada 1 satış` : ''}.`)
@@ -520,7 +532,7 @@ export default function Analytics() {
               <div className="time">{d.closed_at ? new Date(d.closed_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : ''}</div>
               <div className="grow">
                 <div className="t">{d.leads?.business_name}</div>
-                <div className="s">{[d.package && PACKAGES[d.package]?.label, d.leads?.niche, d.leads?.district, nameOf(d.owner_id ?? d.caller_id)].filter(Boolean).join(' · ')}</div>
+                <div className="s">{[d.package && PACKAGES[d.package]?.label, nicheOf(d.leads), d.leads?.district, nameOf(d.owner_id ?? d.caller_id)].filter(Boolean).join(' · ')}</div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontWeight: 600 }}>{tl(amt)}</div>

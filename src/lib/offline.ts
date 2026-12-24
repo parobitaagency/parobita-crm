@@ -27,7 +27,7 @@ let tokenGetter: () => Promise<string | null> = async () => null
 export function configureOffline(getToken: () => Promise<string | null>) { tokenGetter = getToken }
 
 // 🎭 Potansiyel modu açıkken veritabanına hiçbir şey yazılmaz. Sadece okuma RPC'leri, sıralama tercihi
-// (profiles.call_prefs) ve lead konum bulma (lat/lng) geçer; gerisi durdurulur ve ekranda uyarı çıkar.
+// (profiles.call_prefs) lead konum bulma (lat/lng) ve eksik niş doldurma geçer; gerisi durdurulur ve ekranda uyarı çıkar.
 let larpBlock = (() => { try { return localStorage.getItem('pb-larp') === '1' } catch { return false } })()
 export const setLarpBlock = (b: boolean) => { larpBlock = b }
 export const larpBlocking = () => larpBlock
@@ -38,6 +38,8 @@ function larpAllowed(url: string, method: string, body: string | null) {
   if (path.startsWith('rpc/')) return READ_RPC.includes(path.slice(4))
   if (method === 'PATCH' && path === 'profiles') return true
   if (method === 'PATCH' && path === 'leads' && body) {
+    // Eksik niş doldurma (niche.ts) gerçek veriyi düzeltir; panelden elle düzenleme (id=eq) yine durur
+    if (/[?&]id=in\./.test(url)) { try { return Object.keys(JSON.parse(body)).join() === 'niche' } catch { return false } }
     try { return Object.keys(JSON.parse(body)).every((k) => ['lat', 'lng', 'geo_level'].includes(k)) } catch { return false }
   }
   return false

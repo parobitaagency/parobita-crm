@@ -1,3 +1,4 @@
+import { nicheOf } from '../lib/niche'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, telHref } from '../lib/supabase'
 import { hhmmOf, useBusy, useTips } from '../lib/busy'
@@ -57,7 +58,7 @@ export default function NowCalling({ compact = false }: { compact?: boolean }) {
       </div>
       <div className="nc-name">{now.business_name}</div>
       <div className="nc-sub">
-        {[now.niche, now.district].filter(Boolean).join(' · ')}
+        {[nicheOf(now), now.district].filter(Boolean).join(' · ')}
         {now.rating ? ` · ★ ${now.rating}${now.review_count ? ` (${now.review_count})` : ''}` : ''}
       </div>
       {plans.length > 0 && (

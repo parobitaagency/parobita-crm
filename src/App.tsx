@@ -5,6 +5,7 @@ import LarpBar from './components/LarpBar'
 import { supabase } from './lib/supabase'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { hardReload } from './components/ErrorBoundary'
+import { fillNiches } from './lib/niche'
 import { prefetchAll } from './lib/prefetch'
 import LiquidPill from './components/LiquidPill'
 import TabBar, { pillCtl } from './components/TabBar'
@@ -33,7 +34,7 @@ export default function App() {
   const [recovering, setRecovering] = useState(openedFromRecovery)
   useEffect(() => {
     if (!me) return
-    const t = setTimeout(() => prefetchAll(me.id), 1500)
+    const t = setTimeout(() => { prefetchAll(me.id); if (me.role === 'owner') fillNiches().catch(() => {}) }, 1500)
     return () => clearTimeout(t)
   }, [me])
   if (loading) return <Loading />
