@@ -48,6 +48,7 @@ export const KILAVUZ = `
 ## Toplantılar
 - Liste ve takvim görünümü. Takvim Google Takvim gibi: Gün / 3 Gün / Hafta / Ay seçilir; takvim her yöne serbestçe kayar (masaüstünde alttaki kaydırma çubuğuyla da), iki parmakla (masaüstünde Ctrl+tekerlek) saat aralığı büyütülüp küçültülür. Ay görünümünde bir güne dokununca o günün saatlik görünümü açılır; gün başlığına dokununca da o güne gider. Boş bir saate dokununca o saatte özel etkinlik oluşturulur. Bir toplantıyı/etkinliği taşımak için telefonda üstüne basılı tutup sürükle, masaüstünde tıklayıp sürükle; bırakınca yeni gün/saat kaydedilir (15 dk adımlarla).
 - Saati ya da yetkili adı eksik toplantılar uyarıyla gösterilir.
+- Akıllı saat (kurucular): toplantı girerken en üstte "Yola en uygun saatler" çıkar; diğer toplantıların yerine göre yolu en az uzatan 3 saat. İki toplantı arasındaki süre tahmini yola göre ayarlanır, en az 30 dk. Arama sırasında "Şu an aranan" kartında 5 günlük takvim durur: aranan işletmeyle toplantının başlayabileceği saatler ve o günkü toplantılar. Müşterinin söylediği saat orada yoksa yetişilemez. Süreler tahmindir, canlı trafik yoktur.
 - Panelde semt, mesafe, 🧭 Yol tarifi butonu, demo site bilgisi.
 - Toplantı bitince "Nasıl geçti?" bildirimi gelir; sonuç girilene kadar tekrar eder.
 

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Panel, { Prop } from './Panel'
 import WhenPicker, { type When } from './WhenPicker'
 import { fmtWhen } from '../lib/when'
 import { STATUS, supabase, telHref, waLink, type Lead, type LeadStatus, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
-import { blockerAt, busyLabel, useBusy } from '../lib/busy'
+import { blockerAt, busyLabel, gapLabel, useBusy, useTips } from '../lib/busy'
+import { geocodeMissing } from '../lib/geo'
 
 export type Outcome = 'acmadi' | 'sonra_ara' | 'red' | 'toplanti' | 'wp' | 'uzun_vade' | 'gecersiz'
 const OUTCOMES: { k: Outcome; e: string; l: string }[] = [
@@ -34,7 +35,11 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const slots = useBusy(null, outcome === 'toplanti')
+  const at = l.lat != null && l.lng != null ? { lat: l.lat, lng: l.lng } : null
+  const slots = useBusy(null, outcome === 'toplanti', at)
+  const tips = useTips(slots, at)
+  // Konumu henüz bulunmamışsa öneri çıkabilsin diye hemen bul
+  useEffect(() => { if (outcome === 'toplanti' && l.lat == null) geocodeMissing([l], (_, p) => setL((x) => ({ ...x, ...p }))) }, [outcome]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const patch = async (p: Partial<Lead>) => {
     const next = { ...l, ...p }
@@ -51,7 +56,7 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
     if (outcome === 'toplanti') {
       if (!when.iso) { setErr('Toplantı gününü seç.'); setBusy(false); return }
       const b = !when.flex ? blockerAt(slots, Date.parse(when.iso)) : null
-      if (b) { setErr(`Bu saat dolu (${busyLabel(b)}). Toplantılar arasında 30 dk yol payı olmalı, başka saat seç.`); setBusy(false); return }
+      if (b) { setErr(`Bu saat dolu (${busyLabel(b)}). Yol için ${gapLabel(b)} ara gerekiyor, başka saat seç.`); setBusy(false); return }
       const { error: e2 } = await supabase.from('meetings').insert({
         lead_id: l.id, created_by: me.id, attendees: [me.id],
         scheduled_at: when.iso, time_flex: when.flex, contact_unknown: unknown && !contact.trim(), contact_name: contact.trim() || null, notes: note || null,
@@ -113,7 +118,7 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
       {outcome && (outcome === 'toplanti' || outcome in DEF_DAYS) && (
         <div className="field">
           <label>{outcome === 'toplanti' ? 'Toplantı günü ve saati' : outcome === 'wp' ? 'Mesajdan sonra ne zaman tekrar arayalım?' : outcome === 'uzun_vade' ? 'Ne zaman tekrar deneyelim?' : 'Ne zaman tekrar aranacak?'}</label>
-          <WhenPicker value={when} onChange={setWhen} allowFlex={outcome === 'toplanti'} defaultHour={outcome === 'toplanti' ? 14 : 10} busy={outcome === 'toplanti' ? slots : undefined}
+          <WhenPicker value={when} onChange={setWhen} allowFlex={outcome === 'toplanti'} defaultHour={outcome === 'toplanti' ? 14 : 10} busy={outcome === 'toplanti' ? slots : undefined} tips={outcome === 'toplanti' ? tips : undefined}
             quick={QUICK[outcome]?.map(([lbl, d]) => [lbl, () => ({ iso: inDays(d), flex: false })])} />
         </div>
       )}
