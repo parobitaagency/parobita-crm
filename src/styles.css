@@ -55,6 +55,12 @@ body {
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* iPhone, yazısı 16px'ten küçük kutuya dokununca ekranı büyütür ve geri almaz: telefonda kutular en az 16px.
+   Daha büyük yazılı yerlerin (başlık, fiyat) boyutu değişmez. Çift dokunma da büyütmez; iki parmakla büyütme çalışır. */
+html { touch-action: manipulation; }
+@media (max-width: 768px), (pointer: coarse) {
+  :is(input, select, textarea):not(.title-input) { font-size: max(16px, 1em) !important; }
+}
 a { color: inherit; }
 
 /* Düzen */
