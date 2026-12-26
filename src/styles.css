@@ -370,3 +370,11 @@ textarea.input { height: auto; min-height: 72px; padding: 8px 10px; resize: vert
   .tg-gutter { width: 46px; }
   .tg-ev { font-size: 13px; padding: 5px 8px; }
 }
+
+/* Demo indirme: toplantı panelinde ve Toplantılar > Demolar'da */
+.demo-indir { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.demo-indir .btn { flex: none; font-variant-numeric: tabular-nums; }
+.demo-indir .muted, .demo-indir .err { font-size: 13px; margin: 0; }
+.demo-satir { cursor: default; }
+.demo-satir .demo-indir { justify-content: flex-end; }
+@media (max-width: 760px) { .demo-satir { flex-wrap: wrap; } .demo-satir .grow { flex-basis: 100%; } .demo-satir .demo-indir { justify-content: flex-start; } }

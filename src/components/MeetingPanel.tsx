@@ -7,6 +7,8 @@ import { LOST_REASONS, PACKAGES, STAGES, supabase, telHref, type Deal, type Meet
 import { useSession } from '../lib/session'
 import { isFake } from '../lib/larp'
 import { useBusy, useTips } from '../lib/busy'
+import DemoIndir from './DemoIndir'
+import { DEMO_LEAD_SEL, DEMO_SEL, type DemoLead, type DemoSite } from '../lib/demo'
 
 type Result = 'satis' | 'domain' | 'teklif' | 'dusunuyor' | 'danisacak' | 'wp' | 'tekrar' | 'uzun_vade' | 'gelmedi' | 'kayip'
 const RESULTS: [Result, string, string][] = [
@@ -51,13 +53,13 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
   const [next, setNext] = useState<When>({ iso: null, flex: false })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const [demo, setDemo] = useState<{ status: string; preview_url: string | null; editor_url: string | null; slug: string | null } | null>(null)
+  const [demo, setDemo] = useState<(DemoSite & { leads?: DemoLead | null }) | null>(null)
   const [ins, setIns] = useState<{ lux: number | null; lux_note: string | null; photos: string[] | null; pitch: string[] | null } | null>(null)
   const [big, setBig] = useState<string | null>(null)
 
   useEffect(() => {
     supabase.from('deals').select('*').eq('meeting_id', meeting.id).maybeSingle().then(({ data }) => setDeal(data as Deal | null))
-    supabase.from('demo_sites').select('status,preview_url,editor_url,slug').eq('lead_id', meeting.lead_id).maybeSingle().then(({ data }) => setDemo(data))
+    supabase.from('demo_sites').select(`${DEMO_SEL}, leads(${DEMO_LEAD_SEL})`).eq('lead_id', meeting.lead_id).maybeSingle().then(({ data }) => setDemo(data as unknown as (DemoSite & { leads: DemoLead | null }) | null))
     // Ayrı sorgu: kolonlar yoksa (göç uygulanmadıysa) sessizce boş kalır
     supabase.from('demo_sites').select('lux,lux_note,photos,pitch').eq('lead_id', meeting.lead_id).maybeSingle().then(({ data, error }) => { if (!error) setIns(data) })
   }, [meeting.id, meeting.lead_id])
@@ -136,6 +138,7 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
         <Prop k="Demo site">{demo?.status === 'hazir' && (demo.slug || demo.preview_url)
           ? <span><a href={demo.slug ? `https://${demo.slug}.parobita.agency` : demo.preview_url!} target="_blank" rel="noreferrer">🪄 {demo.slug ? `${demo.slug}.parobita.agency` : 'Siteyi aç'}</a>{demo.editor_url && <> · <a className="muted" href={demo.editor_url} target="_blank" rel="noreferrer">Lovable</a></>}</span>
           : <span className="muted">{demo?.status === 'hata' ? 'Kurulamadı' : demo?.status === 'kuruluyor' ? '⏳ Hazırlanıyor…' : demo?.status === 'atlandi' ? 'Kurulmayacak' : 'Sırada'}</span>}</Prop>
+        {!isFake(m.id) && <Prop k="İnternetsiz"><DemoIndir demo={demo} lead={demo?.leads} /></Prop>}
         {ins?.lux != null && <Prop k="Özen"><span><span className={'tag ' + (ins.lux >= 8 ? 'purple' : ins.lux >= 5 ? 'blue' : 'gray')}>{ins.lux >= 8 ? '💎 Özel müşteri' : ins.lux >= 5 ? 'Standart' : 'Sade'} · {ins.lux}/10</span>{ins.lux_note && <span className="muted"> {ins.lux_note}</span>}</span></Prop>}
         {deal && <Prop k="Satış aşaması"><span className={'tag ' + STAGES.find((s) => s.key === deal.stage)!.tone}>{STAGES.find((s) => s.key === deal.stage)!.label}</span></Prop>}
         <Prop k="Not"><textarea rows={2} defaultValue={m.notes ?? ''} onBlur={(e) => patch({ notes: e.target.value || null })} /></Prop>

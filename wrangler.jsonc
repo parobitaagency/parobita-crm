@@ -1,10 +1,13 @@
 {
   "name": "parobita-crm",
   "compatibility_date": "2026-11-01",
+  "main": "worker/index.ts",
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     "not_found_handling": "single-page-application"
   }
 }
