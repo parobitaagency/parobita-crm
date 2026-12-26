@@ -3,6 +3,7 @@ import { supabase, type Meeting } from '../lib/supabase'
 import { dayName, fmtClock } from '../lib/when'
 import MeetingPanel from '../components/MeetingPanel'
 import CalendarView from '../components/CalendarView'
+import Demolar from './Demolar'
 import { fmtKm, fmtMin, km, shortDistrict, useBase } from '../lib/geo'
 import { useLarp } from '../lib/larp'
 
@@ -35,6 +36,8 @@ export function MeetingRow({ m, onClick, showDay }: { m: Meeting; onClick: () =>
   )
 }
 
+type Tab = 'liste' | 'takvim' | 'demolar'
+
 export default function Meetings() {
   const [missing0, setMissing] = useState<Meeting[]>([])
   const [awaiting0, setAwaiting] = useState<Meeting[]>([])
@@ -45,8 +48,8 @@ export default function Meetings() {
   const upcoming = world ? world.meetings.filter((m) => m.status === 'planli' && new Date(m.scheduled_at!) >= start0).sort((a, b) => a.scheduled_at!.localeCompare(b.scheduled_at!)) : upcoming0
   const missing = world ? [] : missing0, awaiting = world ? [] : awaiting0
   const [open, setOpen] = useState<Meeting | null>(null)
-  const [tab, setTab] = useState<'liste' | 'takvim'>(() => (localStorage.getItem('pb-meet-tab') as 'liste' | 'takvim') ?? 'liste')
-  const pick = (t: 'liste' | 'takvim') => { setTab(t); try { localStorage.setItem('pb-meet-tab', t) } catch { /* */ } }
+  const [tab, setTab] = useState<Tab>(() => (localStorage.getItem('pb-meet-tab') as Tab) ?? 'liste')
+  const pick = (t: Tab) => { setTab(t); try { localStorage.setItem('pb-meet-tab', t) } catch { /* */ } }
 
   const load = useCallback(async () => {
     const start = new Date(); start.setHours(0, 0, 0, 0)
@@ -78,10 +81,12 @@ export default function Meetings() {
       <div className="toolbar">
         <button className={'tab' + (tab === 'liste' ? ' on' : '')} onClick={() => pick('liste')}>Liste</button>
         <button className={'tab' + (tab === 'takvim' ? ' on' : '')} onClick={() => pick('takvim')}>Takvim</button>
+        {!world && <button className={'tab' + (tab === 'demolar' ? ' on' : '')} onClick={() => pick('demolar')}>Demolar</button>}
       </div>
 
       {tab === 'takvim' && <CalendarView onOpen={setOpen} />}
-      {tab === 'liste' && <>
+      {tab === 'demolar' && !world && <Demolar />}
+      {(tab === 'liste' || (tab === 'demolar' && !!world)) && <>
 
       {missing.length > 0 && (
         <>

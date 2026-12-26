@@ -21,7 +21,8 @@ export default defineConfig({
           { src: '/icons/m0-512.png', sizes: '512x512', type: 'image/png' },
         ],
       },
-      workbox: { importScripts: ['/push-sw.js'], navigateFallback: '/index.html', cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
+      // Demo indirme parçaları büyük ve internet ister: telefona önden yüklenmesin
+      workbox: { globIgnores: ['**/deneme-*', '**/*.wasm', '**/esbuild-*', '**/maplibre*', '**/browser-*', '**/paket-*', '**/harita-*'], navigateFallbackDenylist: [/^\/api\//], importScripts: ['/push-sw.js'], navigateFallback: '/index.html', cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
     }),
   ],
 })
