@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  build: { rolldownOptions: { input: ['index.html', 'harita-deneme.html'] } }, // geçici
   plugins: [
     react(),
     VitePWA({
@@ -22,7 +23,7 @@ export default defineConfig({
         ],
       },
       // Demo indirme parçaları büyük ve internet ister: telefona önden yüklenmesin
-      workbox: { globIgnores: ['**/deneme-*', '**/*.wasm', '**/esbuild-*', '**/maplibre*', '**/browser-*', '**/paket-*', '**/harita-*'], navigateFallbackDenylist: [/^\/api\//], importScripts: ['/push-sw.js'], navigateFallback: '/index.html', cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
+      workbox: { globIgnores: ['**/deneme-*', '**/harita-*', '**/*.wasm', '**/esbuild-*', '**/maplibre*', '**/browser-*', '**/paket-*', '**/harita-*'], navigateFallbackDenylist: [/^\/api\//], importScripts: ['/push-sw.js'], navigateFallback: '/index.html', cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
     }),
   ],
 })
