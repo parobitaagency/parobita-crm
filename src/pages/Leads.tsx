@@ -165,9 +165,10 @@ export default function Leads() {
       return
     }
     if (view === 'sira' && me && !q.trim()) {
-      const { data } = await supabase.rpc('my_call_queue', { prefs: buildPrefs(), lim: limit })
+      // lim yüksek + range: ekrana sayfa sayfa gelir, başlıkta sıradaki gerçek toplam görünür
+      const { data, count } = await supabase.rpc('my_call_queue', { prefs: buildPrefs(), lim: 5000 }, { count: 'exact' }).range(0, limit - 1)
       const list = (data ?? []) as Lead[]
-      setRows(list); setTotal(list.length)
+      setRows(list); setTotal(count ?? list.length)
       geocodeMissing(list as never, (id, p) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r))))
       return
     }
