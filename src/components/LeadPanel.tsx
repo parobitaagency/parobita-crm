@@ -5,7 +5,7 @@ import { fmtWhen } from '../lib/when'
 import { STATUS, supabase, telHref, waLink, type Lead, type LeadStatus, shortName } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { blockerAt, busyLabel, gapLabel, useBusy, useTips } from '../lib/busy'
-import { geocodeMissing } from '../lib/geo'
+import { busUrl, geocodeMissing } from '../lib/geo'
 import { badNiche, NICHES, nicheOf } from '../lib/niche'
 
 export type Outcome = 'acmadi' | 'sonra_ara' | 'red' | 'toplanti' | 'wp' | 'uzun_vade' | 'gecersiz'
@@ -94,6 +94,7 @@ export default function LeadPanel({ lead, onClose, onSaved, initialOutcome }: { 
         <Prop k="Adres"><span className="muted">{l.address || '—'}</span></Prop>
         <Prop k="Puan">{l.rating ? `★ ${l.rating}` : '—'}{l.review_count ? <span className="faint">&nbsp;· {l.review_count} yorum</span> : null}</Prop>
         <Prop k="Harita">{l.maps_url ? <a href={l.maps_url} target="_blank" rel="noreferrer">Google Maps’te aç ↗</a> : '—'}</Prop>
+        {busUrl(l) && <Prop k="Ulaşım"><a href={busUrl(l)!} target="_blank" rel="noreferrer">🚌 Metro ve otobüs tarifi ↗</a></Prop>}
         {me?.role === 'owner' && (
           <Prop k="Atanan">
             <select value={l.assigned_to ?? ''} onChange={(e) => patch({ assigned_to: e.target.value || null })}>

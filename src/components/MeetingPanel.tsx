@@ -1,4 +1,4 @@
-import { dirUrl, fmtKm, fmtMin, km, useBase } from '../lib/geo'
+import { busUrl, dirUrl, fmtKm, fmtMin, km, useBase } from '../lib/geo'
 import { useEffect, useState } from 'react'
 import Panel, { Prop } from './Panel'
 import WhenPicker, { WhenField, type When } from './WhenPicker'
@@ -158,8 +158,9 @@ export default function MeetingPanel({ meeting, onClose, onSaved }: { meeting: M
       )}
 
       {dirUrl(biz) && (
-        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-          <a className="btn primary" href={dirUrl(biz)!} target="_blank" rel="noreferrer" style={{ flex: 1, justifyContent: 'center' }}>🧭 Yol tarifi</a>
+        <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+          <a className="btn primary" href={busUrl(biz)!} target="_blank" rel="noreferrer" style={{ flex: '1 0 100%', justifyContent: 'center' }}>🚌 Metro ve otobüs tarifi</a>
+          <a className="btn" href={dirUrl(biz)!} target="_blank" rel="noreferrer" style={{ flex: 1, justifyContent: 'center' }}>🧭 Arabayla</a>
           {biz?.maps_url && <a className="btn" href={biz.maps_url} target="_blank" rel="noreferrer">📍 Haritada gör</a>}
         </div>
       )}
