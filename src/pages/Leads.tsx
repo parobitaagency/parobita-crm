@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { STATUS, supabase, telHref, type Lead, type LeadStatus } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import LeadPanel, { type Outcome } from '../components/LeadPanel'
-import { dirUrl, fmtKm, geocodeMissing, km, useBase, type Pt } from '../lib/geo'
+import { busUrl, dirUrl, fmtKm, geocodeMissing, km, useBase, type Pt } from '../lib/geo'
 import { useLarp } from '../lib/larp'
 import { CALLABLE, queueOf } from '../lib/queue'
 import { badNiche, nicheOf } from '../lib/niche'
@@ -372,7 +372,7 @@ export default function Leads() {
                 <td className="muted nowrap">{l.review_count ?? ''}</td>
                 <td className="muted clip" title={l.address ?? ''}>{l.address}</td>
                 <td className="muted clip" title={l.notes ?? ''}>{l.notes?.replace(/\n/g, ' · ')}</td>
-                <td className="nowrap">{l.maps_url ? <a href={l.maps_url} target="_blank" rel="noreferrer" className="muted">Aç ↗</a> : ''}{dirUrl(l) && <> · <a href={dirUrl(l)!} target="_blank" rel="noreferrer" className="muted">Yol ↗</a></>}</td>
+                <td className="nowrap">{l.maps_url ? <a href={l.maps_url} target="_blank" rel="noreferrer" className="muted">Aç ↗</a> : ''}{dirUrl(l) && <> · <a href={dirUrl(l)!} target="_blank" rel="noreferrer" className="muted">Yol ↗</a></>}{busUrl(l) && <> · <a href={busUrl(l)!} target="_blank" rel="noreferrer" title="Metro ve otobüs tarifi">🚌 Otobüs ↗</a></>}</td>
                 <td><button className="icon-btn" title="Detay" onClick={() => setOpen({ lead: l })}>⋯</button></td>
               </tr>
             ))}
