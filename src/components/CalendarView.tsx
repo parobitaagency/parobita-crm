@@ -90,27 +90,62 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
     const fit = () => {
       const r = rootRef.current?.getBoundingClientRect(); if (!r) return
       const bottom = window.innerWidth < 900 ? 104 : 20
+      const w = sc.current?.clientWidth ?? r.width
+      if (w <= GUT) return // takvim o an görünmüyor: 0 genişlikle ölçüp yeri kaybetme
       setH(Math.max(320, window.innerHeight - r.top - 96 - bottom + window.scrollY * 0))
-      setVw(sc.current?.clientWidth ?? r.width)
+      setVw(w)
     }
     fit(); window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   }, [view])
 
-  const scrollToDay = useCallback((idx: number, smooth = false) => {
-    sc.current?.scrollTo({ left: idx * colW, behavior: smooth ? 'smooth' : 'auto' })
-  }, [colW])
-  const todayIdx = BACK
+  // Yer bekçisi: tarayıcı kaydırmayı kendiliğinden başa (120 gün öncesine) atarsa geri getirir.
+  // moved = kullanıcı parmak, fare, tekerlek ya da klavyeyle kaydırdı; o zaman karışılmaz.
+  const hold = useRef({ idx: BACK, moved: false, until: 0 })
+  const firstRef = useRef(first); firstRef.current = first
+  const scrollToDay = useCallback((idx: number, smooth = false, top?: number) => {
+    const i = Math.max(0, Math.min(days.length - n, idx))
+    hold.current = { idx: i, moved: false, until: smooth ? Date.now() + 1500 : 0 }
+    sc.current?.scrollTo({ left: i * colW, ...(top === undefined ? {} : { top }), behavior: smooth ? 'smooth' : 'auto' })
+  }, [colW, days, n])
+  // Uygulama gece açık kalırsa "Bugün" dünü göstermesin
+  const todayIdx = Math.max(0, days.findIndex((d) => sameDay(d, now)))
   const weekAligned = (idx: number) => (view === 'hafta' ? idx - ((days[idx].getDay() + 6) % 7) : idx)
 
   // Görünüm değişince: aynı güne (haftada pazartesiye), saatte şu an -1'e
   useLayoutEffect(() => {
     if (view === 'ay') return
     const el = sc.current; if (!el) return
-    el.scrollTo({ left: weekAligned(first) * colW, top: Math.max(0, (new Date().getHours() - 1) * hp) })
+    scrollToDay(weekAligned(first), false, Math.max(0, (new Date().getHours() - 1) * hp))
   }, [view, colW]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onScroll = () => { const el = sc.current; if (el) { const f = Math.max(0, Math.round(el.scrollLeft / colW)); if (f !== first) setFirst(f) } }
+  const keepPlace = useCallback(() => {
+    const el = sc.current, h0 = hold.current
+    if (!el || el.clientWidth <= GUT || h0.moved || Date.now() < h0.until) return false
+    if (Math.abs(el.scrollLeft - h0.idx * colW) <= colW / 2) return false
+    el.scrollLeft = h0.idx * colW
+    return true
+  }, [colW])
+  const onScroll = () => {
+    const el = sc.current
+    if (!el || el.clientWidth <= GUT || keepPlace()) return
+    const f = Math.max(0, Math.round(el.scrollLeft / colW)); if (f !== first) setFirst(f)
+  }
+  useEffect(() => {
+    const el = sc.current; if (!el || view === 'ay') return
+    const user = () => { hold.current.moved = true }
+    const evs = ['touchstart', 'pointerdown', 'wheel', 'keydown'] as const
+    evs.forEach((e) => el.addEventListener(e, user, { passive: true }))
+    // Açılış animasyonu ve veri yüklenmesi sırasında yer kayarsa düzelt
+    const ts = [60, 300, 900, 1800].map((ms) => window.setTimeout(keepPlace, ms))
+    // Arka plana giderken bakılan günü tut, dönünce oradan devam et
+    const vis = () => {
+      if (document.visibilityState === 'hidden') hold.current = { idx: firstRef.current, moved: false, until: 0 }
+      else { setNow(new Date()); ts.push(window.setTimeout(keepPlace, 60), window.setTimeout(keepPlace, 400)) }
+    }
+    document.addEventListener('visibilitychange', vis)
+    return () => { evs.forEach((e) => el.removeEventListener(e, user)); ts.forEach(clearTimeout); document.removeEventListener('visibilitychange', vis) }
+  }, [view, keepPlace])
 
   const toneOf = (uid: string | null) => { const i = people.findIndex((p) => p.id === uid); return i === 0 ? 'blue' : i === 1 ? 'purple' : 'gray' }
   const all: Item[] = useMemo(() => [
@@ -290,7 +325,7 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
   }, [view, first, n, scrollToDay]) // eslint-disable-line react-hooks/exhaustive-deps
   const goToday = () => {
     if (view === 'ay') { setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1)); return }
-    sc.current?.scrollTo({ left: weekAligned(todayIdx) * colW, top: Math.max(0, (new Date().getHours() - 1) * hp), behavior: 'smooth' })
+    scrollToDay(weekAligned(todayIdx), true, Math.max(0, (new Date().getHours() - 1) * hp))
   }
   const goDay = (d: Date) => {
     const idx = days.findIndex((x) => sameDay(x, d))
