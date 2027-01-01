@@ -1,10 +1,11 @@
 import StartSession from '../components/StartSession'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { STATUS, supabase, telHref, type Lead, type LeadStatus } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import LeadPanel, { type Outcome } from '../components/LeadPanel'
 import { dirUrl, fmtKm, geocodeMissing, km, useBase, type Pt } from '../lib/geo'
 import { useLarp } from '../lib/larp'
+import { CALLABLE, queueOf } from '../lib/queue'
 import { badNiche, nicheOf } from '../lib/niche'
 import NicheFix from '../components/NicheFix'
 
@@ -135,12 +136,16 @@ export default function Leads() {
     return () => { alive = false }
   }, [who, niche, district, rows, world])
 
+  // "Arama sırası": tarih, arama ya da aranamayan bir durum seçilince normal listeye döner (o filtreler sırada yok)
+  const queueMode = view === 'sira' && !q.trim() && !dateF && statuses.every((x) => CALLABLE.includes(x))
+  const reqNo = useRef(0) // hızlı seçim değişince eski cevap yenisinin üstüne yazmasın
   const load = useCallback(async () => {
+    const no = ++reqNo.current
+    const stale = () => no !== reqNo.current
     if (world && view !== 'ayiklanan') {
       const lc = (x: string | null | undefined) => (x ?? '').toLocaleLowerCase('tr')
       let list = world.leads as Lead[]
-      if (view === 'sira' && me) list = list.filter((l) => l.assigned_to === me.id)
-      else if (who !== 'all') list = list.filter((l) => l.assigned_to === who)
+      if (who !== 'all') list = list.filter((l) => l.assigned_to === who)
       const want: LeadStatus[] | null = statuses.length ? statuses : view === 'aranacak' || view === 'sira' ? ['yeni', 'acmadi'] : view === 'tekrar' ? ['sonra_ara', 'wp', 'uzun_vade'] : view === 'toplanti' ? ['toplanti', 'musteri'] : null
       if (want) list = list.filter((l) => want.includes(l.status))
       if (niche) list = list.filter((l) => nicheOf(l) === niche)
@@ -164,17 +169,26 @@ export default function Leads() {
       setTotal(list.length); setRows(list.slice(0, limit))
       return
     }
-    if (view === 'sira' && me && !q.trim()) {
+    if (queueMode && who !== me?.id) {
+      try {
+        const list = await queueOf(who, { niche, district, statuses, sort, origin })
+        if (stale()) return
+        setRows(list.slice(0, limit)); setTotal(list.length)
+        geocodeMissing(list.slice(0, limit) as never, (id, p) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r))))
+      } catch { if (!stale()) { setRows([]); setTotal(0) } }
+      return
+    }
+    if (queueMode && me) {
       // lim yüksek + range: ekrana sayfa sayfa gelir, başlıkta sıradaki gerçek toplam görünür
       const { data, count } = await supabase.rpc('my_call_queue', { prefs: buildPrefs(), lim: 5000 }, { count: 'exact' }).range(0, limit - 1)
+      if (stale()) return
       const list = (data ?? []) as Lead[]
       setRows(list); setTotal(count ?? list.length)
       geocodeMissing(list as never, (id, p) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r))))
       return
     }
     let query = supabase.from('leads').select('*', { count: 'exact' })
-    if (view === 'sira' && me) query = query.eq('assigned_to', me.id)
-    else if (who !== 'all') query = query.eq('assigned_to', who)
+    if (who !== 'all') query = query.eq('assigned_to', who)
     query = view === 'ayiklanan' ? query.not('excluded_reason', 'is', null) : query.is('excluded_reason', null)
     if (statuses.length) query = query.in('status', statuses)
     else if (view === 'aranacak' || view === 'sira') query = query.in('status', ['yeni', 'acmadi'])
@@ -200,6 +214,7 @@ export default function Leads() {
     const s = q.trim().replace(/[%,()]/g, '')
     if (s) query = query.or(`business_name.ilike.%${s}%,phone.ilike.%${s}%,district.ilike.%${s}%,address.ilike.%${s}%`)
     const { data, count } = await query.range(0, byDist ? 1999 : limit - 1)
+    if (stale()) return
     let list = (data ?? []) as Lead[]
     if (byDist && origin) {
       // Önce tekrar aranacaklar, sonra yakından uzağa
@@ -212,7 +227,7 @@ export default function Leads() {
     setRows(list)
     geocodeMissing(list as never, (id, p) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r))))
     setTotal(count ?? 0)
-  }, [who, view, niche, q, limit, statuses, district, dateF, sort, origin?.lat, origin?.lng, me, buildPrefs, world])
+  }, [who, view, niche, q, limit, statuses, district, dateF, sort, origin?.lat, origin?.lng, me, buildPrefs, world, queueMode])
 
   useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t) }, [load, q])
   useEffect(() => setLimit(PAGE), [who, view, niche, q, statuses, district, dateF, sort])
@@ -333,7 +348,7 @@ export default function Leads() {
               <tr key={l.id} className={sel.has(l.id) ? 'row-sel' : ''} onClick={selMode ? () => toggleSel(l.id) : undefined}>
                 <td className="sticky name">
                   {selMode && <input type="checkbox" className="row-check" checked={sel.has(l.id)} onChange={() => toggleSel(l.id)} onClick={(e) => e.stopPropagation()} />}
-                  {view === 'sira' && !q.trim() && <span className="qnum">{i + 1}</span>}
+                  {queueMode && <span className="qnum">{i + 1}</span>}
                   {view === 'ayiklanan' && <span className="muted" style={{ display: 'block', fontSize: 11 }}>{(l as Lead & { excluded_reason?: string }).excluded_reason}</span>}
                   {l.phone && !selMode ? <a className="call-link" href={telHref(l.phone)}>{l.business_name}</a> : l.business_name}
                 </td>
