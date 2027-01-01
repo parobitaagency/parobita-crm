@@ -125,7 +125,7 @@ export default function Leads() {
     }
     let alive = true
     Promise.all(CHIPS.map(async (st) => {
-      let qq = supabase.from('leads').select('id', { count: 'exact', head: true }).eq('status', st)
+      let qq = supabase.from('leads').select('id', { count: 'exact', head: true }).eq('status', st).is('excluded_reason', null)
       if (who !== 'all') qq = qq.eq('assigned_to', who)
       if (niche) qq = qq.eq('niche', niche)
       if (district) qq = qq.ilike('district', `%${district}%`)

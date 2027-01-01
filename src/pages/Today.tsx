@@ -36,7 +36,8 @@ export default function Today() {
     const [c, mb, left, mt, cb, w] = await Promise.all([
       supabase.from('calls').select('id', { count: 'exact', head: true }).eq('user_id', me.id).gte('called_at', start.toISOString()),
       supabase.from('calls').select('id', { count: 'exact', head: true }).eq('user_id', me.id).eq('outcome', 'toplanti').gte('called_at', start.toISOString()),
-      supabase.from('leads').select('id', { count: 'exact', head: true }).eq('assigned_to', me.id).in('status', ['yeni', 'acmadi']),
+      // Lead'ler > "Arama sırası" ile aynı kaynak: ayıklanan, telefonsuz ve kopya numaralar sayılmaz
+      supabase.rpc('my_call_queue', { prefs: {}, lim: 5000 }, { count: 'exact' }).select('id').range(0, 0),
       supabase.from('meetings').select(SEL).eq('status', 'planli').gte('scheduled_at', start.toISOString()).lt('scheduled_at', end.toISOString()).order('scheduled_at'),
       supabase.from('leads').select('*').eq('assigned_to', me.id).in('status', ['sonra_ara', 'wp', 'uzun_vade']).lte('call_back_at', end.toISOString()).order('call_back_at'),
       supabase.from('leads').select('*').eq('assigned_to', me.id).eq('status', 'wp').is('wa_sent_at', null).order('updated_at', { ascending: false }),
