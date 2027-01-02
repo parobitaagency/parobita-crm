@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, telHref } from '../lib/supabase'
 import { hhmmOf, useBusy, useTips } from '../lib/busy'
 import { dayPlans } from '../lib/slots'
-import type { Pt } from '../lib/geo'
+import { mapUrl, type Pt } from '../lib/geo'
 
 interface Now {
   id: string; business_name: string; niche: string | null; district: string | null; address: string | null
@@ -86,7 +86,7 @@ export default function NowCalling({ compact = false }: { compact?: boolean }) {
           {now.phone && <a className="call-link" href={telHref(now.phone)} onClick={(e) => e.stopPropagation()}>{now.phone}</a>}
           {why && <div className="nc-why">{why}</div>}
           {now.prev_calls > 0 && <div className="muted">Daha önce {now.prev_calls} kez arandı</div>}
-          {now.maps_url && <a href={now.maps_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Google Maps’te aç ↗</a>}
+          {now.maps_url && <a href={mapUrl(now)!} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Google Maps’te aç ↗</a>}
         </div>
       )}
     </div>

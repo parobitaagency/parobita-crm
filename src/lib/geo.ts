@@ -34,11 +34,21 @@ export function dirUrl(l: { business_name?: string; address?: string | null; lat
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=driving`
 }
 
+/** İşletmeyi haritada açan link. Kayıtlı "?q=place_id:ChIJ..." biçimini iPhone'daki Google Haritalar uygulaması düz arama sanıp
+ *  "No results found" diyor; resmî biçime (ad + query_place_id) çevrilir. Öbür linkler olduğu gibi kalır. */
+export function mapUrl(l: { business_name?: string; address?: string | null; maps_url?: string | null } | null | undefined) {
+  if (!l?.maps_url) return null
+  const pid = /place_id(?:[:=]|%3A)(ChIJ[\w-]+)/i.exec(l.maps_url)?.[1]
+  if (!pid) return l.maps_url
+  const q = [l.business_name, l.address].filter(Boolean).join(', ') || 'Ankara'
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}&query_place_id=${pid}`
+}
+
 /** Aynı yolun toplu taşıma hali: hangi metro durağı, hangi otobüs (Google, güncel sefer). Başlangıç yazılmaz, telefonun konumu alınır.
  *  Google işletme kimliği varsa adres tahmini yerine tam o işletmeye götürür. */
 export function busUrl(l: { business_name?: string; address?: string | null; maps_url?: string | null; lat?: number | null; lng?: number | null } | null | undefined) {
   if (!l) return null
-  const pid = /place_id[:=](ChIJ[\w-]+)/.exec(l.maps_url ?? '')?.[1]
+  const pid = /place_id(?:[:=]|%3A)(ChIJ[\w-]+)/i.exec(l.maps_url ?? '')?.[1]
   const dest = l.address ? `${l.business_name}, ${l.address}` : !pid && l.lat != null ? `${l.lat},${l.lng}` : l.business_name
   if (!dest) return null
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}${pid ? `&destination_place_id=${pid}` : ''}&travelmode=transit`

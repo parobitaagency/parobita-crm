@@ -75,6 +75,9 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
   const n = NDAYS[view]
   const colW = Math.max(view === 'hafta' ? 72 : 0, (vw - GUT) / n)
 
+  // Ekrana gerçekten sığan gün sayısı (telefonda hafta görünümü 7 günü sığdıramaz)
+  const shown = Math.max(1, Math.min(n, Math.floor((vw - GUT) / colW + 0.01)))
+
   const setView = (v: View) => { setViewS(v); store.set('pb-cal-view', v) }
 
   useEffect(() => {
@@ -110,14 +113,25 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
   }, [colW, days, n])
   // Uygulama gece açık kalırsa "Bugün" dünü göstermesin
   const todayIdx = Math.max(0, days.findIndex((d) => sameDay(d, now)))
-  const weekAligned = (idx: number) => (view === 'hafta' ? idx - ((days[idx].getDay() + 6) % 7) : idx)
+  // Hafta ekrana sığıyorsa pazartesiden başlar; sığmıyorsa günün kendisinden (yoksa cumartesi günü ekranda pazartesi–perşembe kalıyordu)
+  const weekAligned = (idx: number) => (view === 'hafta' && shown >= 7 ? idx - ((days[idx].getDay() + 6) % 7) : idx)
 
-  // Görünüm değişince: aynı güne (haftada pazartesiye), saatte şu an -1'e
+  // Görünüm değişince: aynı güne (sığan haftada pazartesiye), saatte şu an -1'e
   useLayoutEffect(() => {
     if (view === 'ay') return
     const el = sc.current; if (!el) return
     scrollToDay(weekAligned(first), false, Math.max(0, (new Date().getHours() - 1) * hp))
   }, [view, colW]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Uygulama arka planda kalıp gün değiştiyse eski güne değil bugüne dön
+  const lastToday = useRef(todayIdx)
+  useEffect(() => {
+    if (lastToday.current === todayIdx) return
+    lastToday.current = todayIdx
+    setFirst(weekAligned(todayIdx))
+    setMonth(new Date(now.getFullYear(), now.getMonth(), 1))
+    if (view !== 'ay') scrollToDay(weekAligned(todayIdx), false, Math.max(0, (now.getHours() - 1) * hp))
+  }, [todayIdx]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const keepPlace = useCallback(() => {
     const el = sc.current, h0 = hold.current
@@ -335,7 +349,7 @@ export default function CalendarView({ onOpen }: { onOpen: (m: Meeting) => void 
 
   const title = (() => {
     if (view === 'ay') return month.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })
-    const s = days[Math.min(days.length - 1, first)], e = days[Math.min(days.length - 1, first + n - 1)]
+    const s = days[Math.min(days.length - 1, first)], e = days[Math.min(days.length - 1, first + shown - 1)]
     return s.getMonth() === e.getMonth() ? s.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })
       : `${s.toLocaleDateString('tr-TR', { month: 'short' })} – ${e.toLocaleDateString('tr-TR', { month: 'short', year: 'numeric' })}`
   })()
